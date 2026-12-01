@@ -362,6 +362,10 @@ export const FLIGHT_DURATION: Record<string, number> = {
   'São Paulo-Florianópolis': 1.25,
   'São Paulo-Maceió': 3,
   'São Paulo-Foz do Iguaçu': 1.75,
+  'São Paulo-Rio de Janeiro': 1.0,
+  'São Paulo-Salvador': 2.4,
+  'São Paulo-Porto Seguro': 2.0,
+  'São Paulo-Gramado': 1.7,
   // Reverse mappings (Brasil prefix)
   'Brasil-Paris': 11.5,
   'Brasil-Tóquio': 24,
