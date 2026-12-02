@@ -31,6 +31,7 @@ export type Database = {
           target_price: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_id?: string | null
           best_price_date?: string | null
@@ -83,6 +84,7 @@ export type Database = {
           logo_url: string | null
           name: string
         }
+        ComputedFields: never
         Insert: {
           baggage_rules?: Json | null
           country_id?: string | null
@@ -126,6 +128,7 @@ export type Database = {
           name_pt: string
           timezone: string | null
         }
+        ComputedFields: never
         Insert: {
           city_id?: string | null
           country_id?: string | null
@@ -185,6 +188,7 @@ export type Database = {
           user_agent: string | null
           wanted_destination: string | null
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           category?: string | null
@@ -229,6 +233,7 @@ export type Database = {
           state_province: string | null
           timezone: string | null
         }
+        ComputedFields: never
         Insert: {
           average_daily_cost_brl?: number | null
           best_months?: number[] | null
@@ -282,6 +287,7 @@ export type Database = {
           type: Database["public"]["Enums"]["traveler_type"]
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           created_at?: string | null
@@ -348,6 +354,7 @@ export type Database = {
           updated_at: string | null
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           author_id?: string | null
@@ -453,6 +460,7 @@ export type Database = {
           parent_comment_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_id?: string | null
           author_id?: string | null
@@ -520,6 +528,7 @@ export type Database = {
           updated_at: string | null
           views_count: number | null
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           copies_count?: number | null
@@ -596,6 +605,7 @@ export type Database = {
           thumbnail_url: string | null
           url: string
         }
+        ComputedFields: never
         Insert: {
           activity_id?: string | null
           author_id?: string | null
@@ -645,6 +655,7 @@ export type Database = {
           user_id: string | null
           visited_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_id?: string | null
           created_at?: string | null
@@ -698,6 +709,7 @@ export type Database = {
           visa_required_br: boolean | null
           voltage: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string | null
@@ -743,6 +755,7 @@ export type Database = {
           source: string | null
           target_currency: string
         }
+        ComputedFields: never
         Insert: {
           base_currency: string
           id?: string
@@ -773,6 +786,7 @@ export type Database = {
           origin_code: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_avg?: number | null
           created_at?: string
@@ -809,6 +823,7 @@ export type Database = {
           id: string
           origin_airport_id: string | null
         }
+        ComputedFields: never
         Insert: {
           airlines?: string[] | null
           average_price_brl?: number | null
@@ -862,6 +877,7 @@ export type Database = {
           trip_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           dismissed_at?: string | null
@@ -915,6 +931,7 @@ export type Database = {
           weight_limit_kg: number | null
           width_cm: number | null
         }
+        ComputedFields: never
         Insert: {
           depth_cm?: number | null
           height_cm?: number | null
@@ -950,6 +967,7 @@ export type Database = {
           subcategory: string | null
           width_cm: number | null
         }
+        ComputedFields: never
         Insert: {
           average_weight_kg?: number | null
           category?: string | null
@@ -989,6 +1007,7 @@ export type Database = {
           source: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           auction_id?: string | null
           id?: string
@@ -1023,6 +1042,7 @@ export type Database = {
           updated_at: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           bucket_key: string
           fn: string
@@ -1046,6 +1066,7 @@ export type Database = {
           hits: number
           outcome: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           fn: string
@@ -1089,6 +1110,7 @@ export type Database = {
           trip_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_cost?: number | null
           auction_enabled?: boolean | null
@@ -1166,6 +1188,7 @@ export type Database = {
           item: string
           trip_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           completed_at?: string | null
@@ -1209,6 +1232,7 @@ export type Database = {
           updated_at: string | null
           weight_limit_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           airline_id?: string | null
           created_at?: string | null
@@ -1272,6 +1296,7 @@ export type Database = {
           receipt_url: string | null
           trip_id: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_id?: string | null
           amount: number
@@ -1328,6 +1353,7 @@ export type Database = {
           trip_id: string | null
           type: Database["public"]["Enums"]["traveler_type"] | null
         }
+        ComputedFields: never
         Insert: {
           age_at_travel?: number | null
           clan_member_id?: string | null
@@ -1388,6 +1414,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           budget_currency?: Database["public"]["Enums"]["currency_type"] | null
           budget_priority?: Database["public"]["Enums"]["priority_type"] | null
@@ -1470,6 +1497,7 @@ export type Database = {
           travel_style: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
