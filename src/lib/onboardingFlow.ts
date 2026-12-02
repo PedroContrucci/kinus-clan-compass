@@ -175,11 +175,13 @@ export function kinuDidLines(trip: any): KinuDidLines {
     userItems += n;
     if (n > 0) userDays += 1;
   }
+  // M31c: roteiro composto pelo agente (composedBy fora do tipo) — é roteiro do KINU, não do usuário.
+  const composed = !imported && trip.composedBy === 'agente';
   const base = imported
     ? `${userItems} itens do seu roteiro em ${userDays} dias · ${recognized} reconhecidos no catálogo`
-    : `${days.length} dias com ${ids.size} atividades do catálogo`;
+    : `${days.length} dias com ${ids.size} atividades do catálogo${composed ? ' · roteiro montado pelo KINU AI' : ''}`;
   const { used, ignored } = splitInterests(trip.destination, trip.travelInterests);
-  const itinerary = ignored.length && !imported
+  const itinerary = ignored.length && !imported && !composed
     ? `${base} · montei ${used.length ? `por ${used.map(interestLabel).join(', ')}` : 'pelo catálogo da cidade'} — ${ignored.map(interestLabel).join(', ')} ${ignored.length === 1 ? 'não tem' : 'não têm'} catálogo em ${trip.destination}`
     : base;
 

@@ -83,7 +83,11 @@ export function tripFacts(trip: Any): TripFacts {
   // Volta: mesmo limite de janelaMotivoOf/outsideDayWindow (importItinerary.ts:121,111): 8h + lastDayWindowHours.
   const retDep = ret?.departureTime ? String(ret.departureTime) : '';
   const domestic = ret ? ret.international === false : false;
-  const voltaAte = retDep && toMin(retDep) >= 0 ? hm((8 + lastDayWindowHours(retDep, domestic)) * 60) : null;
+  const windowEnd = retDep && toMin(retDep) >= 0 ? (8 + lastDayWindowHours(retDep, domestic)) * 60 : -1;
+  // M31c (R8b): no dia da volta o hóspede sai no check-out — o último item termina até o que vier primeiro.
+  const coMin = toMin(checkout?.time);
+  const lim = windowEnd >= 0 && coMin >= 0 ? Math.min(windowEnd, coMin) : windowEnd >= 0 ? windowEnd : coMin;
+  const voltaAte = lim >= 0 ? hm(lim) : null;
 
   const teto = Number(trip.budget);
   const vooValor = Number(trip.finances?.categories?.flights?.planned);
@@ -115,7 +119,9 @@ export function tripFacts(trip: Any): TripFacts {
   };
 }
 
-const br = (iso_: string) => `${iso_.slice(8, 10)}/${iso_.slice(5, 7)}`;
+const br = (iso_: string) => `${iso_.slice(8, 10)}/${iso_.slice(5, 7)}/${iso_.slice(0, 4)}`;
+// O aviso do dia (seasonal) abre com "dd/mm — …": a data já está no cabeçalho do dia, com ano.
+const semData = (aviso: string) => aviso.replace(/^\d{2}\/\d{2}\s+—\s+/, '');
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString('pt-BR')}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -133,7 +139,7 @@ export function tripFactsText(f: TripFacts): string {
   if (f.janelas.voltaUltimoItemAte) L.push(`Dia da volta: último item termina até ${f.janelas.voltaUltimoItemAte}`);
   L.push('Dias:');
   for (const d of f.dias) {
-    L.push(`- ${br(d.data)}, ${d.diaSemana ?? 'dia da semana desconhecido'}, ${d.tipo}${d.aviso ? ` — ${d.aviso}` : ''}${d.fechados.length ? ` — não abrem: ${d.fechados.join('; ')}` : ''}`);
+    L.push(`- ${br(d.data)}, ${d.diaSemana ?? 'dia da semana desconhecido'}, ${d.tipo}${d.aviso ? ` — ${semData(d.aviso)}` : ''}${d.fechados.length ? ` — não abrem: ${d.fechados.join('; ')}` : ''}`);
   }
   if (f.saldo) L.push(`Dinheiro: teto ${brl(f.saldo.teto)}; voo ${brl(f.saldo.voo)}; hotel ${brl(f.saldo.hotel)}; transfer ${brl(f.saldo.transfer)}; sobram ${brl(f.saldo.disponivel)} para alimentação e passeios`);
   L.push(`Preços do catálogo são por pessoa: refeição × ${f.multiplicadores.refeicao}; ingresso × ${f.multiplicadores.ingresso}`);

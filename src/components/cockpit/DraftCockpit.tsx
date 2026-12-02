@@ -208,7 +208,7 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
   // Regerar: motor único com os voos dados → dias + finanças gravados no rascunho.
   // A etapa de roteiro remonta (regenKey) para renderizar os dias novos.
   const [regenKey, setRegenKey] = useState(0);
-  const [pendingRegen, setPendingRegen] = useState<{ edits: number; run: () => void; imported?: boolean } | null>(null);
+  const [pendingRegen, setPendingRegen] = useState<{ edits: number; run: () => void; imported?: boolean; composed?: boolean } | null>(null);
 
   // `preserveEdits` (troca de perna, R-V11): edições reaplicadas; as que não cabem voltam
   // para o aviso e ficam em `unplacedEdits`. Sem ele ("Regerar roteiro"), do zero.
@@ -272,8 +272,8 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
       return;
     }
     const edits = countManualEdits((trip as { engineItemIds?: unknown }).engineItemIds, itemIdsOf(trip.days));
-    if (edits > 0) {
-      // Roteiro editado à mão: não aplica sozinho (R-V11); oferece "KINU encontrou · aplicar".
+    if (edits > 0 || (trip as { composedBy?: unknown }).composedBy === 'agente') {
+      // Roteiro editado à mão (ou composto pelo KINU AI — M31c): não aplica sozinho (R-V11); oferece "KINU encontrou · aplicar".
       onSave({ ...trip, kinuFlightSearch: { ...record, pending: true } } as DraftTrip);
       return;
     }
@@ -306,7 +306,7 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
     setSelectedOutbound(out);
     setSelectedReturn(ret);
     const unplaced = regenerateWith(out, ret, { kinuFlightSearch: { ...rec, pending: false } }, { preserveEdits: true });
-    toastReplanned(unplaced, 'Voo do KINU aplicado ✈️', flightAppliedNotice((trip as { importedFrom?: string }).importedFrom === 'user'));
+    toastReplanned(unplaced, 'Voo do KINU aplicado ✈️', flightAppliedNotice((trip as { importedFrom?: string }).importedFrom === 'user', (trip as { composedBy?: unknown }).composedBy === 'agente'));
   }, [trip, regenerateWith, toastReplanned]);
 
   // Ofertas para a lista: gravadas (sem nova chamada) ou em busca agora; senão o estágio busca.
@@ -379,11 +379,13 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
     const ret = selectedReturn;
     if (!out || !ret) return;
     const run = () => {
-      regenerateWith(out, ret);
+      // M31c: o roteiro automático que entra aqui já não é do agente.
+      regenerateWith(out, ret, (trip as { composedBy?: unknown }).composedBy === 'agente' ? { composedBy: 'motor' } : {});
       toast({ title: "Roteiro refeito" });
     };
     // Roteiro trazido pelo usuário: sempre confirma (regerar substitui todos os dias).
-    if (needsRegenerateConfirm(trip as unknown as { importedFrom?: unknown })) setPendingRegen({ edits, run, imported: true });
+    const composed = (trip as { composedBy?: unknown }).composedBy === 'agente' && (trip as { importedFrom?: unknown }).importedFrom !== 'user';
+    if (needsRegenerateConfirm(trip as unknown as { importedFrom?: unknown })) setPendingRegen({ edits, run, imported: !composed, composed });
     else confirmIfEdited(edits, run);
   }, [trip, selectedOutbound, selectedReturn, confirmIfEdited, regenerateWith]);
 
@@ -427,15 +429,17 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
         <AlertDialogHeader>
           <AlertDialogTitle>Refazer o roteiro?</AlertDialogTitle>
           <AlertDialogDescription>
-            {pendingRegen?.imported
+            {pendingRegen?.composed
+              ? 'Regerar troca este roteiro, montado pelo KINU AI, por um roteiro automático mais simples. Quer continuar?'
+              : pendingRegen?.imported
               ? 'Este roteiro foi trazido por você. Regerar substitui todos os dias por um roteiro montado pelo KINU.'
               : `Isso refaz o roteiro e desfazer ${pendingRegen?.edits} ${pendingRegen?.edits === 1 ? 'troca sua' : 'trocas suas'}. Continuar?`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{pendingRegen?.imported ? 'Manter meu roteiro' : 'Cancelar'}</AlertDialogCancel>
+          <AlertDialogCancel>{pendingRegen?.composed ? 'Manter este roteiro' : pendingRegen?.imported ? 'Manter meu roteiro' : 'Cancelar'}</AlertDialogCancel>
           <AlertDialogAction onClick={() => { const run = pendingRegen?.run; setPendingRegen(null); run?.(); }}>
-            {pendingRegen?.imported ? 'Regerar mesmo assim' : 'Continuar'}
+            {pendingRegen?.imported || pendingRegen?.composed ? 'Regerar mesmo assim' : 'Continuar'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

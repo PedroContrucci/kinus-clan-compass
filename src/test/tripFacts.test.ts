@@ -25,7 +25,7 @@ describe('tripFacts — Cena A: Rio, 18 a 22/01/2027', () => {
     expect(f.voo.volta?.saida).toBe('14:00');
     expect(f.hotel).toMatchObject({ nome: 'Arena Copacabana Hotel', checkinHora: '14:00', checkoutData: '2027-01-22', checkoutHora: '10:45', noites: 4 });
     expect(f.transferVolta).toEqual({ hora: '11:15', valor: 154 });
-    expect(f.janelas).toEqual({ chegadaPrimeiroItemAPartirDe: '11:00', voltaUltimoItemAte: '12:00' });
+    expect(f.janelas).toEqual({ chegadaPrimeiroItemAPartirDe: '11:00', voltaUltimoItemAte: '10:45' });
     expect(f.saldo).toEqual({ teto: 12000, voo: 3200, hotel: 3100, transfer: 154, disponivel: 5546 });
     expect(f.multiplicadores).toEqual({ refeicao: 4, ingresso: 2 });
   });
@@ -45,7 +45,7 @@ describe('tripFacts — Cena B: Lisboa, 10 a 15/01/2027', () => {
     ]);
     expect(f.hotel).toMatchObject({ nome: 'My Story Hotel Rossio', noites: 4, checkinHora: '15:00', checkoutData: '2027-01-15', checkoutHora: '09:45' });
     expect(f.transferVolta).toEqual({ hora: '10:15', valor: 198 });
-    expect(f.janelas.voltaUltimoItemAte).toBe('11:00');
+    expect(f.janelas.voltaUltimoItemAte).toBe('09:45');
     expect(f.saldo?.disponivel).toBe(25000 - 16800 - 3100 - 198);
   });
   it('texto estável', async () => {

@@ -17,6 +17,7 @@ import { agentCity, nearestCatalogCities, planFromAgent } from "@/lib/destinatio
 import { readCachedPrefs } from "@/lib/onboarding";
 import { razaoLines, razaoTotals } from "@/lib/razaoLines";
 import { trackTripCreated } from "@/lib/tripEvents";
+import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
 
 export interface KinuActionHandlers {
@@ -610,16 +611,35 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
       const data_volta = String(p.data_volta);
       setActionStatus(messageId, actionIndex, 'applied');
 
+      // M31c: o pedido do compor = a última mensagem do usuário ANTES do clique (capturada agora).
+      const clicked = messages.findIndex(m => m.id === messageId);
+      const pedido = [...messages.slice(0, clicked < 0 ? messages.length : clicked)].reverse().find(m => m.role === 'user')?.content;
+      const waitId = `msg-${Date.now()}-compondo`;
+
       (async () => {
         try {
           const trip = await buildDraftTrip(plan.input);
-          const stored = finishFlowTrip(trip as StoredTrip, {
+          const built = finishFlowTrip(trip as StoredTrip, {
             cap: plan.cap, children: plan.children, originSource: plan.origin.source, createdVia: 'kinu',
           });
+
+          // R7: linha de espera; a viagem só é gravada UMA vez, ao fim (composta ou motor) — ninguém abre/edita/ativa antes.
+          setMessages(prev => [...prev, { id: waitId, role: 'assistant', content: 'Montando o roteiro com o catálogo…', timestamp: new Date() }]);
+          let stored: StoredTrip = { ...built, composedBy: 'motor' } as StoredTrip;
+          let composedBy: 'agente' | 'motor' = 'motor';
+          let motivo: string | undefined = 'erro';
+          let ms = 0;
+          try {
+            const out = await composeDraft(built, pedido);
+            stored = out.trip; composedBy = out.composedBy; motivo = out.motivo; ms = out.ms;
+          } catch { /* composeDraft não lança; se lançar, o rascunho do motor segue */ }
+          setMessages(prev => prev.filter(m => m.id !== waitId));
 
           // Funil único: read-modify-write contra o storage + notifica os assinantes.
           addTrip(stored);
           trackTripCreated(stored, 'kinu_ai');
+          // R13: um evento por criação (mecanismo existente: trackEvent).
+          trackEvent('trip.composed', { trip_id: stored.id ?? '', composed_by: composedBy, ms, ...(motivo ? { motivo } : {}) });
 
           // A viagem abre no rascunho → card "O que o KINU fez".
           setPendingNavigation({ destino: 'painel', ts: Date.now(), tripId: trip.id });
@@ -632,6 +652,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
           setIsOpen(false);
         } catch (err) {
           console.error('[criar_viagem] buildDraftTrip failed, falling back to wizard prefill', err);
+          setMessages(prev => prev.filter(m => m.id !== waitId));
           setWizardPrefill({ destino: cityMatch, data_ida, data_volta, viajantes: adults });
           setMessages(prev => [...prev, {
             id: `msg-${Date.now()}-ack`,

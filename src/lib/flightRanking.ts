@@ -191,7 +191,8 @@ export function flightChoiceLine(
 }
 
 /** Aviso ao aplicar o voo do KINU: na viagem importada o roteiro do usuário é mantido; só os horários mudam. */
-export function flightAppliedNotice(imported: boolean): { title: string; description: string } {
+export function flightAppliedNotice(imported: boolean, composed = false): { title: string; description: string } {
+  if (composed && !imported) return { title: 'Voo do KINU aplicado', description: 'O roteiro do KINU foi mantido; só os horários do voo mudaram.' };
   return imported
     ? { title: 'Voo do KINU aplicado', description: 'Seu roteiro foi mantido; só os horários do voo mudaram.' }
     : { title: 'Voo do KINU aplicado ✈️', description: 'Roteiro refeito com os horários do voo.' };

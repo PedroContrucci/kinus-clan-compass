@@ -365,6 +365,10 @@ export async function buildImportedDraft(input: DraftTripInput, userDays: Import
   return fail('datas_nao_alinham', 'Não consegui alinhar as datas.');
 }
 
+/** M31c: viagem cujos itens a troca de voo preserva — roteiro do usuário OU roteiro composto pelo agente (`composedBy`, fora do tipo). */
+export const keepsItems = (trip: { importedFrom?: unknown; composedBy?: unknown }): boolean =>
+  trip.importedFrom === 'user' || trip.composedBy === 'agente';
+
 /** Item livre importado? (rótulo "Do seu roteiro"). */
 export const isImportedFree = (a: { importedFrom?: unknown } | null | undefined): boolean => a?.importedFrom === 'user';
 
@@ -400,10 +404,10 @@ export function replanImportedTrip(trip: Parameters<typeof replanTrip>[0], fligh
 }
 
 /** Decisão pura: que função de replanejamento vale para esta viagem (troca de voo). */
-export const replanFor = (trip: { importedFrom?: unknown }) => (trip.importedFrom === 'user' ? replanImportedTrip : replanTrip);
+export const replanFor = (trip: { importedFrom?: unknown; composedBy?: unknown }) => (keepsItems(trip) ? replanImportedTrip : replanTrip);
 
 /** Viagem importada precisa de confirmação antes de "Regerar roteiro" (apaga todos os dias). */
-export const needsRegenerateConfirm = (trip: { importedFrom?: unknown }): boolean => trip.importedFrom === 'user';
+export const needsRegenerateConfirm = (trip: { importedFrom?: unknown; composedBy?: unknown }): boolean => keepsItems(trip);
 
 /**
  * Troca de hora de voo confirmado (Viagens): `retimeConfirmedLegs` replaneja com `replanTrip` (arquivo
@@ -412,7 +416,7 @@ export const needsRegenerateConfirm = (trip: { importedFrom?: unknown }): boolea
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function retimeLegsFor<T extends Record<string, any>>(trip: T, before: Parameters<typeof retimeConfirmedLegs>[1]): ReturnType<typeof retimeConfirmedLegs<T>> {
   const res = retimeConfirmedLegs(trip, before);
-  if (trip.importedFrom !== 'user' || !res.replanned) return res;
+  if (!keepsItems(trip) || !res.replanned) return res;
   const rf = res.trip.returnFlight as SelectedFlight | undefined;
   const fixed = restoreImported((trip.days ?? []) as TripDay[], (res.trip.days ?? []) as TripDay[], res.unplaced,
     { departureTime: rf?.option?.departureTime, international: rf?.international });
