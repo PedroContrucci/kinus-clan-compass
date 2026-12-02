@@ -9,6 +9,8 @@ import { checkRate } from "../_shared/telemetry.ts";
 import { CATALOG, CATALOG_INDEX } from "./catalog.ts";
 // C.6: estado da conta (perfil + viagens) em toda chamada; sem imports, testável no vitest.
 import { sanitizeAccount, accountGate, ACCOUNT_RULES } from "./account.ts";
+// M31b: modo de composição de roteiro (ferramenta forçada, só catálogo).
+import { COMPOR_TOOL, buildComposeSystem, buildComposeUser, validateComposition } from "./compose.ts";
 
 function sanitizeUrl(url: string): string {
   return url
@@ -626,6 +628,59 @@ serve(async (req) => {
     }
 
     const body: RequestBody = await req.json();
+
+    // M31b — modo "compor": passa pelos mesmos controles acima (CORS, burst, sombra, taxa).
+    if ((body as unknown as { mode?: unknown })?.mode === "compor") {
+      const jr = (obj: Record<string, unknown>, status = 200) =>
+        new Response(JSON.stringify(obj), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const cb = body as unknown as { destino?: unknown; fatos?: unknown; pedido?: unknown };
+      const destino = typeof cb.destino === "string" ? cb.destino : "";
+      const canonical = CATALOG_INDEX[normalizeCityKey(destino)];
+      const entry = canonical ? CATALOG[canonical] : undefined;
+      if (!entry || entry.items.length === 0) return jr({ ok: false, motivo: "cidade_fora_do_catalogo" }, 400);
+      const fatos = typeof cb.fatos === "string" ? cb.fatos.trim() : "";
+      if (!fatos || fatos.length > 6000) return jr({ ok: false, motivo: "fatos_invalidos" }, 400);
+      const pedido = typeof cb.pedido === "string" ? cb.pedido : "";
+      if (pedido.length > 2000) return jr({ ok: false, motivo: "pedido_longo_demais" }, 400);
+
+      const catalogoTexto = renderCuratedCatalog(entry.city, entry.items, []).trimStart();
+      const resp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 3000,
+          system: buildComposeSystem(entry.city, catalogoTexto),
+          tools: [COMPOR_TOOL],
+          tool_choice: { type: "tool", name: "compor_roteiro" },
+          messages: [{ role: "user", content: buildComposeUser(fatos, pedido) }],
+        }),
+      });
+      if (!resp.ok) {
+        console.log(`[compor] cidade=${entry.city} erro_anthropic=${resp.status}`);
+        return jr({ ok: false, motivo: "erro_anthropic", status: resp.status });
+      }
+      const cdata = await resp.json();
+      const stop_reason = cdata?.stop_reason ?? null;
+      const usage = cdata?.usage ?? null;
+      const tu = (Array.isArray(cdata?.content) ? cdata.content : []).find(
+        (b: { type?: string; name?: string }) => b?.type === "tool_use" && b?.name === "compor_roteiro",
+      );
+      if (stop_reason === "max_tokens") {
+        console.log(`[compor] cidade=${entry.city} max_tokens in=${usage?.input_tokens} out=${usage?.output_tokens}`);
+        return jr({ ok: false, motivo: "max_tokens", stop_reason, usage });
+      }
+      if (!tu) return jr({ ok: false, motivo: "sem_tool_use", stop_reason, usage });
+      const v = validateComposition(tu.input?.dias, entry.items.map((i) => i.name));
+      const nItens = v.dias.reduce((n, d) => n + d.itens.length, 0);
+      console.log(
+        `[compor] cidade=${entry.city} dias=${v.dias.length} itens=${nItens} descartados=${v.descartados.length} in=${usage?.input_tokens} out=${usage?.output_tokens}`,
+      );
+      if (v.dias.length === 0 || nItens / v.dias.length < 2) {
+        return jr({ ok: false, motivo: "composicao_rala", dias: v.dias, descartados: v.descartados, stop_reason, usage });
+      }
+      return jr({ ok: true, dias: v.dias, descartados: v.descartados, stop_reason, usage });
+    }
     
     // Validate and sanitize inputs
     const rawMessage = sanitizeText(body.message, MAX_MESSAGE_CHARS + 1);
