@@ -1,4 +1,6 @@
 import { useKinuAI, tripChipLabel, NO_TRIP } from "@/contexts/KinuAIContext";
+import { getTrip } from "@/lib/tripStore";
+import { hojeCaiNaViagem } from "@/lib/visoes";
 import { openClaSuggest } from "@/components/cla/ClaSuggestHost";
 
 interface KinuQuickActionsProps {
@@ -8,7 +10,7 @@ interface KinuQuickActionsProps {
 }
 
 export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActionsProps) {
-  const { sendMessage, tripContext, accountTrips, chooseTrip, chosenTripId } = useKinuAI();
+  const { sendMessage, tripContext, accountTrips, chooseTrip, chosenTripId, publicarPainel } = useKinuAI();
 
   const actions: { id: string; icon: string; label: string; prompt: string; tripId?: string }[] = [];
 
@@ -82,7 +84,16 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
   }
 
   const visibleActions = actions.slice(0, isDuringTrip ? 6 : 4);
-  if (visibleActions.length === 0) return null;
+
+  // M36a: atalhos que abrem painel na conversa, sem modelo. Acrescentados depois do corte dos demais.
+  const painelTripId = tripContext?.tripId ?? (chosenTripId && chosenTripId !== NO_TRIP ? chosenTripId : null);
+  const painelTrip = painelTripId ? getTrip(painelTripId) : null;
+  const painelChips: { id: string; icon: string; label: string; visao: 'hoje' | 'voo' }[] = [];
+  if (painelTrip) {
+    if (hojeCaiNaViagem(painelTrip, new Date())) painelChips.push({ id: 'painel-hoje', icon: '📍', label: 'Meu dia de hoje', visao: 'hoje' });
+    painelChips.push({ id: 'painel-voo', icon: '✈️', label: 'Meu voo', visao: 'voo' });
+  }
+  if (visibleActions.length === 0 && painelChips.length === 0) return null;
 
   return (
     <div className={`flex flex-wrap gap-2 px-4 py-3 border-[#334155] ${placement === 'top' ? 'border-b' : 'border-t'}`}>
@@ -101,6 +112,17 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
         >
           <span>{action.icon}</span>
           <span>{action.label}</span>
+        </button>
+      ))}
+      {painelChips.map((c) => (
+        <button
+          key={c.id}
+          onClick={() => publicarPainel(c.visao)}
+          disabled={disabled}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#334155] hover:bg-[#475569] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span>{c.icon}</span>
+          <span>{c.label}</span>
         </button>
       ))}
     </div>

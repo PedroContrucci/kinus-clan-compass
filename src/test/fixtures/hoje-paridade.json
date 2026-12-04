@@ -1,0 +1,59 @@
+{
+  "_nota": "Valores esperados ESCRITOS À MÃO (regra: próximo item não feito cujo fim = hora + duração, mínimo 30 min, ainda não passou). Relógio = [ano, mes(1-12), dia, hora, minuto] local. Não gerar com linhaHoje.",
+  "casos": [
+    { "nome": "próximo (antes do 1º item)", "agora": [2027,1,11,8,0],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "a", "time": "09:00", "name": "Museu", "duration": "1h" }, { "id": "b", "time": "14:00", "name": "Almoço" } ] },
+        { "day": 3, "date": "2027-01-12", "activities": [] } ] },
+      "esperado": "Hoje · dia 2 de 3 · Próximo 09:00 Museu" },
+    { "nome": "agora (dentro da duração)", "agora": [2027,1,11,9,30],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "a", "time": "09:00", "name": "Museu", "duration": "1h" }, { "id": "b", "time": "14:00", "name": "Almoço" } ] },
+        { "day": 3, "date": "2027-01-12", "activities": [] } ] },
+      "esperado": "Hoje · dia 2 de 3 · Agora 09:00 Museu" },
+    { "nome": "dia concluído", "agora": [2027,1,11,20,0],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "a", "time": "09:00", "name": "Museu", "duration": "1h" }, { "id": "b", "time": "14:00", "name": "Almoço" } ] },
+        { "day": 3, "date": "2027-01-12", "activities": [] } ] },
+      "esperado": "Hoje · dia 2 de 3 · Dia concluído" },
+    { "nome": "item feito é pulado", "agora": [2027,1,11,9,30],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "a", "time": "09:00", "name": "Museu", "duration": "1h", "doneAt": "2027-01-11T09:20:00.000Z" }, { "id": "b", "time": "14:00", "name": "Almoço" } ] },
+        { "day": 3, "date": "2027-01-12", "activities": [] } ] },
+      "esperado": "Hoje · dia 2 de 3 · Próximo 14:00 Almoço" },
+    { "nome": "sem duração vale 30 min: 14:29 ainda é Agora", "agora": [2027,1,11,14,29],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "b", "time": "14:00", "name": "Almoço" } ] } ] },
+      "esperado": "Hoje · dia 2 de 2 · Agora 14:00 Almoço" },
+    { "nome": "sem duração vale 30 min: 14:30 já acabou", "agora": [2027,1,11,14,30],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "b", "time": "14:00", "name": "Almoço" } ] } ] },
+      "esperado": "Hoje · dia 2 de 2 · Dia concluído" },
+    { "nome": "dia sem date: startDate + dia − 1", "agora": [2027,1,12,10,0],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [] },
+        { "day": 3, "activities": [ { "id": "c", "time": "11:00", "name": "Passeio", "duration": "2h" } ] } ] },
+      "esperado": "Hoje · dia 3 de 3 · Próximo 11:00 Passeio" },
+    { "nome": "itens fora de ordem: o das 09:00 vem antes", "agora": [2027,1,11,8,0],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [ { "id": "b", "time": "14:00", "name": "Almoço" }, { "id": "a", "time": "09:00", "name": "Museu", "duration": "1h" } ] } ] },
+      "esperado": "Hoje · dia 2 de 2 · Próximo 09:00 Museu" },
+    { "nome": "fora das datas (depois)", "agora": [2027,1,20,10,0],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [] },
+        { "day": 2, "date": "2027-01-11", "activities": [] } ] },
+      "esperado": null },
+    { "nome": "fora das datas (antes)", "agora": [2027,1,9,10,0],
+      "trip": { "startDate": "2027-01-10", "days": [
+        { "day": 1, "date": "2027-01-10", "activities": [ { "id": "a", "time": "09:00", "name": "Museu" } ] } ] },
+      "esperado": null }
+  ]
+}

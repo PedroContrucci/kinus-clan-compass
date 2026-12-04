@@ -23,6 +23,8 @@ export interface KinuMessage {
   timestamp: Date;
   isEmergency?: boolean;
   proposedActions?: ProposedAction[];
+  /** M36a: painel de uma visão (hoje/voo) desenhado sob o texto; redesenhado com o dado de agora. */
+  painel?: { visao: 'hoje' | 'voo'; params?: { tripId?: string } };
 }
 
 /** Onde a viagem está no tempo — calculado da data de hoje, nunca guardado na viagem. */

@@ -58,3 +58,16 @@ export function mapaUrl(name: string, cidade: string): string | null {
   if (!clean || ['check-in', 'check-out', 'transfer', 'voo', 'aeroporto', 'room service', 'café da manhã', 'descanso'].some((k) => l.includes(k))) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${clean}, ${cidade}`)}`;
 }
+
+/** "Hoje · dia 4 de 6 · Próximo 08:00 Nome" — a linha única do cartão, da visão e (cópia) da função alertas. null = hoje fora da viagem. */
+export function linhaHoje(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  trip: { days?: any[]; startDate?: unknown } | null | undefined, agora: Date,
+): string | null {
+  const hoje = diaDeHoje(trip, agora);
+  if (!hoje) return null;
+  const destaque = destaqueDoDia(hoje.itens, agora);
+  const item = destaque ? hoje.itens.find((i) => i.id === destaque.id) : undefined;
+  const fim = item && destaque ? `${destaque.rotulo} ${item.time} ${item.name}` : 'Dia concluído';
+  return `Hoje · dia ${hoje.n} de ${hoje.m} · ${fim}`;
+}

@@ -1,15 +1,15 @@
 // M35/M35b — linha "Hoje" do Início (recolhida por padrão), dentro do cartão da viagem. Próprio: não importa Viagens nem RoteiroDia.
 import { useEffect, useState } from 'react';
-import { destaqueDoDia, diaDeHoje, mapaUrl } from '@/lib/hoje';
+import { destaqueDoDia, diaDeHoje, linhaHoje, mapaUrl } from '@/lib/hoje';
 import { setItemDone, type StoredTrip } from '@/lib/tripStore';
 
-interface Props { trip: StoredTrip; onOpen: () => void; agora?: Date }
+interface Props { trip: StoredTrip; onOpen: () => void; agora?: Date; /** Dentro de uma bolha do chat: já aberto, sem a linha-botão e sem a borda de cima. */ embutido?: boolean }
 
 const lerAberto = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 
 const touch = 'min-h-[44px] min-w-[44px] px-2 rounded-lg text-xs';
 
-export const HojeCard = ({ trip, onOpen, agora }: Props) => {
+export const HojeCard = ({ trip, onOpen, agora, embutido = false }: Props) => {
   const [relogio, setRelogio] = useState(() => new Date());
   useEffect(() => {
     if (agora) return;
@@ -33,21 +33,19 @@ export const HojeCard = ({ trip, onOpen, agora }: Props) => {
 
   const hoje = diaDeHoje(trip, now);
   if (!hoje) return null;
-  const { n, m, itens } = hoje;
+  const { n, itens } = hoje;
   const destaque = destaqueDoDia(itens, now);
   const cidade = String(trip.destination ?? '');
-  const emDestaque0 = destaque ? itens.find((i) => i.id === destaque.id) : undefined;
-  const resumo = `Hoje · dia ${n} de ${m} · `;
-  const resumoFim = emDestaque0 && destaque ? `${destaque.rotulo} ${emDestaque0.time} ${emDestaque0.name}` : 'Dia concluído';
+  const resumoTexto = linhaHoje(trip, now) ?? '';
 
   return (
-    <section data-testid="hoje-card" className="border-t border-border">
-      <button type="button" onClick={alternar} aria-expanded={aberto}
+    <section data-testid="hoje-card" className={embutido ? '' : 'border-t border-border'}>
+      {!embutido && <button type="button" onClick={alternar} aria-expanded={aberto}
         className="w-full flex items-center gap-2 px-3 min-h-[44px] text-left text-sm text-foreground">
-        <span className="flex-1 min-w-0 truncate whitespace-nowrap">{resumo + resumoFim}</span>
+        <span className="flex-1 min-w-0 truncate whitespace-nowrap">{resumoTexto}</span>
         <span aria-hidden className="shrink-0 text-muted-foreground">{aberto ? '▴' : '▾'}</span>
-      </button>
-      {aberto && (<div className="px-3 pb-2">
+      </button>}
+      {(embutido || aberto) && (<div className="px-3 pb-2">
       {n === 1 && <p className="text-sm font-medium text-foreground">Partida para {cidade}</p>}
       <ul>
         {itens.map((it) => {
@@ -76,7 +74,7 @@ export const HojeCard = ({ trip, onOpen, agora }: Props) => {
           );
         })}
       </ul>
-      <button type="button" onClick={onOpen} className="mt-1 min-h-[44px] text-sm text-primary">Ver roteiro completo</button>
+      {!embutido && <button type="button" onClick={onOpen} className="mt-1 min-h-[44px] text-sm text-primary">Ver roteiro completo</button>}
       </div>)}
     </section>
   );

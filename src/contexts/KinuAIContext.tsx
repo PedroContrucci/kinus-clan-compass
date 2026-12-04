@@ -10,7 +10,7 @@ import { destinationActivities } from "@/data/destinationActivities";
 import { getCuratedHotels } from "@/data/curatedHotels";
 import { kinuAuthHeaders } from "@/lib/kinuAuthHeader";
 import { buildDraftTrip } from "@/lib/createTrip";
-import { addTrip, listTrips, type StoredTrip } from "@/lib/tripStore";
+import { addTrip, getTrip, listTrips, type StoredTrip } from "@/lib/tripStore";
 import { finishFlowTrip, kinuDidLines } from "@/lib/onboardingFlow";
 import { buildAgentImport, type ImportAgentParams } from "@/lib/importAgent";
 import { agentCity, nearestCatalogCities, planFromAgent } from "@/lib/destinationPicker";
@@ -19,6 +19,7 @@ import { razaoLines, razaoTotals } from "@/lib/razaoLines";
 import { trackTripCreated } from "@/lib/tripEvents";
 import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
+import { VISOES, TEXTO_SEM_VIAGEM, type VisaoId } from "@/lib/visoes";
 
 export interface KinuActionHandlers {
   trocar_atividade?: (params: { dia: number; atividade_atual: string; nova_atividade: string }) => string | null | Promise<string | null>;
@@ -287,6 +288,8 @@ interface KinuAIContextType {
   /** C.6: escolha da sessão do chat (id ou NO_TRIP). */
   chosenTripId: string | null;
   chooseTrip: (id: string) => void;
+  /** M36a: publica na conversa o painel de uma visão (hoje/voo), sem chamar o modelo. */
+  publicarPainel: (visao: VisaoId) => void;
 }
 
 
@@ -324,6 +327,17 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
     setMessages((prev) => [...prev, { id: `msg-${Date.now()}-choice`, role: 'assistant', content, timestamp: new Date() }]);
   }, []);
 
+
+  // M36a: a viagem lida é a mesma que o chat já usa (a aberta na tela, senão a escolhida na conversa).
+  const publicarPainel = useCallback((visao: VisaoId) => {
+    const id = tripContext?.tripId ?? (chosenTripId && chosenTripId !== NO_TRIP ? chosenTripId : null);
+    const trip = id ? getTrip(id) : null;
+    const agora = new Date();
+    const msg: KinuMessage = trip
+      ? { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(VISOES[visao].ler(trip, {}, agora) as never), timestamp: agora, painel: { visao, params: { tripId: trip.id } } }
+      : { id: `msg-${Date.now()}-painel-sem`, role: 'assistant', content: TEXTO_SEM_VIAGEM, timestamp: agora };
+    setMessages((prev) => [...prev, msg]);
+  }, [tripContext?.tripId, chosenTripId]);
 
   // Abertura do chat com a viagem acontecendo: um evento por dia por viagem.
   // A guarda vive no localStorage porque o fato é "já contei hoje", não estado de tela.
@@ -810,6 +824,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         accountTrips,
         chosenTripId,
         chooseTrip,
+        publicarPainel,
       }}
     >
       {children}

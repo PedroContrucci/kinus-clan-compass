@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useKinuAI } from "@/contexts/KinuAIContext";
 import { describeTravelers } from "@/lib/destinationPicker";
+import { VISOES } from "@/lib/visoes";
 import { importCardLines, type ImportAgentParams } from "@/lib/importAgent";
 
 interface KinuAIMessageProps {
@@ -69,6 +70,16 @@ export function KinuAIMessage({ message }: KinuAIMessageProps) {
         <p className="text-sm whitespace-pre-wrap leading-relaxed">
           {message.content}
         </p>
+
+        {!isUser && message.painel?.params?.tripId && (() => {
+          const v = VISOES[message.painel.visao];
+          return (
+            <>
+              <p className="mt-2 text-[11px] text-muted-foreground">consultei: {v.titulo}</p>
+              <v.Painel tripId={message.painel.params.tripId} />
+            </>
+          );
+        })()}
 
         {!isUser && message.proposedActions && message.proposedActions.length > 0 && (
           <div className="mt-3 space-y-2">
