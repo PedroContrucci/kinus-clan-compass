@@ -55,13 +55,15 @@ export const HojeCard = ({ trip, onOpen, agora, embutido = false }: Props) => {
           return (
             <li key={it.id} data-testid="hoje-item" className={`flex items-center gap-2 min-h-[44px] ${emDestaque ? 'bg-primary/10 rounded-lg px-1' : ''} ${feito ? 'opacity-50' : ''}`}>
               <span className={`flex-1 min-w-0 text-sm ${feito ? 'line-through' : ''}`}>
-                <span className="text-muted-foreground tabular-nums">{it.time}</span>
-                {' · '}<span className="text-foreground">{it.name}</span>
-                {it.duration ? <span className="text-muted-foreground"> · {it.duration}</span> : null}
+                {emDestaque && destaque && (
+                  <span data-testid="hoje-destaque" className="block text-[11px] font-semibold text-primary no-underline">{destaque.rotulo}</span>
+                )}
+                <span className="block line-clamp-2 break-words">
+                  <span className="text-muted-foreground tabular-nums">{it.time}</span>
+                  {' · '}<span className="text-foreground">{it.name}</span>
+                  {it.duration ? <span className="text-muted-foreground"> · {it.duration}</span> : null}
+                </span>
               </span>
-              {emDestaque && destaque && (
-                <span data-testid="hoje-destaque" className="text-[11px] font-semibold text-primary flex-shrink-0">{destaque.rotulo}</span>
-              )}
               {url && (
                 <a href={url} target="_blank" rel="noopener noreferrer" className={`${touch} inline-flex items-center justify-center border border-border text-foreground`}>Mapa</a>
               )}

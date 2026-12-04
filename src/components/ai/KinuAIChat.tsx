@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { gravarModo } from "@/lib/modoApp";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Send, Trash2 } from "lucide-react";
 import { useKinuAI } from "@/contexts/KinuAIContext";
@@ -19,6 +21,7 @@ export function KinuAIChat() {
     tripContext,
   } = useKinuAI();
 
+  const navigate = useNavigate();
   const [input, setInput] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -88,6 +91,12 @@ export function KinuAIChat() {
               </div>
               
               <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { gravarModo("assistente"); setIsOpen(false); navigate("/assistente"); }}
+                  className="px-2 py-2 hover:bg-[#334155] rounded-lg transition-colors text-xs text-muted-foreground"
+                >
+                  Modo assistente
+                </button>
                 {messages.length > 0 && (
                   <button
                     onClick={clearMessages}

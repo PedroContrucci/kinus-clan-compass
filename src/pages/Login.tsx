@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import kinuLogo from '@/assets/KINU_logo.png';
 import { useAuth } from '@/hooks/useAuth';
+import { entradaDoApp } from '@/lib/modoApp';
 import { consumeLegacyUser } from '@/lib/legacyAuth';
 
 /**
@@ -81,7 +82,7 @@ const Login = () => {
   // O inverso do guard (recon §4): quem já tem sessão não fica parado na porta.
   // `replace` para que o botão Voltar não traga a pessoa de volta ao login.
   useEffect(() => {
-    if (!authLoading && isAuthenticated) navigate('/inicio', { replace: true });
+    if (!authLoading && isAuthenticated) navigate(entradaDoApp(), { replace: true });
   }, [authLoading, isAuthenticated, navigate]);
 
   // Corte seco com verniz B (recon §6(d)). Só depois que a sessão resolveu e
@@ -122,7 +123,7 @@ const Login = () => {
     try {
       if (isLogin) {
         await signIn(trimmedEmail, password);
-        navigate('/inicio');
+        navigate(entradaDoApp());
         return;
       }
 
@@ -137,7 +138,7 @@ const Login = () => {
         setPassword('');
         return;
       }
-      navigate('/inicio');
+      navigate(entradaDoApp());
     } catch (err) {
       setError(mapAuthError(err, isLogin ? 'entrar' : 'criar'));
     } finally {

@@ -13,7 +13,7 @@ export const TopNav = () => {
   const location = useLocation();
   const isLoginPage = isAuthScreen(location.pathname);
 
-  if (isLoginPage) return null;
+  if (isLoginPage || location.pathname === '/assistente') return null;
 
   const getActiveTab = () => {
     const path = location.pathname;

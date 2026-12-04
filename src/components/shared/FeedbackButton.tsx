@@ -7,12 +7,19 @@ import { kinuBeta } from '@/integrations/kinu-beta/client';
 import { loadJson } from '@/lib/safeStorage';
 import { getActiveTrip, subscribeTrips } from '@/lib/tripStore';
 import { trackEvent } from '@/lib/kinuEvents';
+import { EVENTO_ABRIR_FEEDBACK } from '@/lib/modoApp';
 
 const FEEDBACK_WHATSAPP = '5511981362866';
 
-export const FeedbackButton = () => {
+export const FeedbackButton = ({ semAba = false }: { semAba?: boolean }) => {
   const [testerName, setTesterName] = useState(() => localStorage.getItem('kinu_tester_name') || '');
   const [isOpen, setIsOpen] = useState(false);
+  // M36c: o cabeçalho do modo assistente abre este mesmo formulário.
+  useEffect(() => {
+    const abrir = () => setIsOpen(true);
+    window.addEventListener(EVENTO_ABRIR_FEEDBACK, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_FEEDBACK, abrir);
+  }, []);
   const [rating, setRating] = useState(0);
   const [category, setCategory] = useState('');
   const [message, setMessage] = useState('');
@@ -189,14 +196,14 @@ export const FeedbackButton = () => {
           lado = 44px, no mínimo do HIG. Em writing-mode vertical-rl o padding
           horizontal é que define a largura. C.2.2: no meio da tela cobria as ações
           do card do cockpit; desce para logo acima do FAB (bottom 6rem). */}
-      <button
+      {!semAba && <button
         onClick={() => setIsOpen(true)}
         className="flex fixed right-0 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-40 bg-amber-500 text-white shadow-lg shadow-amber-500/30 hover:bg-amber-600 transition-colors rounded-l-lg items-center justify-center font-semibold text-sm tracking-wide"
         style={{ writingMode: 'vertical-rl', padding: '12px' }}
         aria-label="Enviar feedback"
       >
         Feedback
-      </button>
+      </button>}
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-md mx-auto max-h-[85vh] overflow-y-auto">

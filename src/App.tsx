@@ -7,6 +7,9 @@ import { useEffect } from "react";
 import { KinuAIProvider, useKinuAI } from "@/contexts/KinuAIContext";
 import { KinuAIButton, KinuAIChat } from "@/components/ai";
 import { TopNav } from "@/components/shared/TopNav";
+import { VoltarAoAssistente } from "@/components/shared/VoltarAoAssistente";
+import Assistente from "./pages/Assistente";
+import { ROTA_ASSISTENTE } from "@/lib/modoApp";
 import { FeedbackButton } from "@/components/shared/FeedbackButton";
 import Login from "./pages/Login";
 import Inicio, { RedirectInicio } from "./pages/Inicio";
@@ -95,6 +98,8 @@ function KinuAIWrapper() {
   }, [wizardPrefill, location.pathname, navigate]);
 
   if (isAuthScreen(location.pathname)) return null;
+  // M36c: em /assistente a tela JÁ é o chat — nem botão, nem folha por baixo.
+  if (location.pathname === ROTA_ASSISTENTE) return null;
   return (
     <>
       <KinuAIButton />
@@ -106,7 +111,7 @@ function KinuAIWrapper() {
 function BetaFeedbackWrapper() {
   const location = useLocation();
   if (isAuthScreen(location.pathname)) return null;
-  return <FeedbackButton />;
+  return <FeedbackButton semAba={location.pathname === ROTA_ASSISTENTE} />;
 }
 
 const App = () => (
@@ -116,9 +121,11 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          {/* TopNav some em /assistente (ver TopNav) */}
           <TopNav />
           <KinuAIWrapper />
           <BetaFeedbackWrapper />
+          <VoltarAoAssistente />
           <TripAdoptionDialog />
           <AchievementCelebration />
           <ClaSuggestHost />
@@ -129,6 +136,7 @@ const App = () => (
               <Route path="/privacidade" element={<Privacidade />} />
               <Route path="/redefinir-senha" element={<RedefinirSenha />} />
               <Route path="/inicio" element={<Inicio />} />
+              <Route path="/assistente" element={<Assistente />} />
               <Route path="/dashboard" element={<RedirectInicio />} />
               <Route path="/viagens" element={<RedirectInicio />} />
               <Route path="/planejar" element={<RedirectInicio />} />

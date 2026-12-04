@@ -7,8 +7,11 @@ import { describeTravelers } from "@/lib/destinationPicker";
 import { VISOES } from "@/lib/visoes";
 import { importCardLines, type ImportAgentParams } from "@/lib/importAgent";
 
+/* larga: modo assistente — a bolha com painel usa a largura toda. */
 interface KinuAIMessageProps {
   message: KinuMessage;
+  /** M36c: modo assistente — a bolha do KINU com painel usa a largura toda. */
+  larga?: boolean;
 }
 
 function describeAction(action: ProposedAction): string {
@@ -41,7 +44,7 @@ function describeAction(action: ProposedAction): string {
   }
 }
 
-export function KinuAIMessage({ message }: KinuAIMessageProps) {
+export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
   const isUser = message.role === "user";
   const { applyProposedAction, dismissProposedAction } = useKinuAI();
 
@@ -52,7 +55,7 @@ export function KinuAIMessage({ message }: KinuAIMessageProps) {
       className={`flex ${isUser ? "justify-end" : "justify-start"}`}
     >
       <div
-        className={`max-w-[85%] rounded-2xl px-4 py-3 ${
+        className={`${larga && !isUser && message.painel ? "w-full max-w-full" : "max-w-[85%]"} rounded-2xl px-4 py-3 ${
           isUser
             ? "bg-[#334155] text-foreground rounded-br-sm"
             : message.isEmergency
