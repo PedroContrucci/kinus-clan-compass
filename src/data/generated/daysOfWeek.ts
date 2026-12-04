@@ -34,6 +34,7 @@ export const CURATED_DAYS_OF_WEEK: Record<string, number[]> = {
   'lis2-feira-ladra': [2, 6],
   'lis2-maat': [0, 1, 3, 4, 5, 6],
   'lis2-pavilhao': [0, 2, 3, 4, 5, 6],
+  'lis3-senhor-peixe': [0, 2, 3, 4, 5, 6],
   'opo-abadia-do-porto': [1, 2, 3, 4, 5, 6],
   'opo-adega-sao-nicolau': [1, 2, 3, 4, 5, 6],
   'opo-antiqvvm': [2, 3, 4, 5, 6],

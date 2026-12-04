@@ -10,7 +10,7 @@ export const CATALOG_VERIFIED_AT: Record<string, string> = {
   'Paris': '2026-10-30',
   'Fortaleza': '2026-10-30',
   'Rio de Janeiro': '2026-10-30',
-  'Lisboa': '2026-10-30',
+  'Lisboa': '2026-12-03',
   'Orlando': '2026-10-30',
   'Tóquio': '2026-10-30',
   'Roma': '2026-10-30',

@@ -823,22 +823,19 @@
             "source": "kinu"
           },
           {
-            "id": "day-1-lis-ponto-final",
-            "name": "Ponto Final (Cacilhas)",
+            "id": "day-1-lis3-darwins-cafe",
+            "name": "Darwin's Café",
             "type": "lunch",
             "timeSlot": "lunch",
-            "estimatedCost": 240,
-            "costPerPerson": 120,
+            "estimatedCost": 220,
+            "costPerPerson": 110,
             "time": "12:30",
-            "duration": "2.5h",
-            "location": "Almada (barco de 10min) (2 pax)",
-            "rating": 4.6,
+            "duration": "1.5h",
+            "location": "Belém (2 pax)",
+            "rating": 4.4,
             "status": "suggestion",
             "tips": [
-              "~25 min de deslocamento (do passeio da manhã) — escolhido pela qualidade (gastronomia nos seus interesses)",
-              "Atravesse o Tejo de barco no Cais do Sodré",
-              "Mesas na beira do rio com Lisboa inteira de frente",
-              "Reserve — as mesas do cais são disputadas"
+              "Massas, risotos e pratos portugueses à beira-rio, na Fundação Champalimaud, de frente para a Torre de Belém"
             ],
             "source": "kinu"
           },
@@ -849,7 +846,7 @@
             "timeSlot": "afternoon",
             "estimatedCost": 40,
             "costPerPerson": 20,
-            "time": "15:20",
+            "time": "15:00",
             "duration": "1.5h",
             "location": "Graça a Estrela (2 pax)",
             "rating": 4.5,
@@ -881,7 +878,7 @@
             "source": "kinu"
           }
         ],
-        "totalCost": 780
+        "totalCost": 760
       },
       {
         "dayNumber": 3,
@@ -1045,22 +1042,19 @@
             "source": "kinu"
           },
           {
-            "id": "day-3-lis-ze-da-mouraria",
-            "name": "Zé da Mouraria",
+            "id": "day-3-lis3-submerso",
+            "name": "Submerso (Oceanário)",
             "type": "lunch",
             "timeSlot": "lunch",
-            "estimatedCost": 170,
-            "costPerPerson": 85,
-            "time": "12:55",
+            "estimatedCost": 220,
+            "costPerPerson": 110,
+            "time": "12:35",
             "duration": "1.5h",
-            "location": "Mouraria (2 pax)",
-            "rating": 4.6,
+            "location": "Parque das Nações (2 pax)",
+            "rating": 4.9,
             "status": "suggestion",
             "tips": [
-              "~25 min de deslocamento (do passeio da manhã) — escolhido pela qualidade (gastronomia nos seus interesses)",
-              "Tasca tradicional com doses fartas",
-              "O bacalhau assado é referência na cidade",
-              "Só almoço e fecha domingo — chegue antes das 13h"
+              "Petiscos portugueses para dividir, atrás do Oceanário, com vista para o Tejo"
             ],
             "source": "kinu"
           },
@@ -1101,7 +1095,7 @@
             "source": "kinu"
           }
         ],
-        "totalCost": 830
+        "totalCost": 880
       },
       {
         "dayNumber": 5,
@@ -1146,21 +1140,22 @@
             "source": "kinu"
           },
           {
-            "id": "day-4-lis-casa-alentejo",
-            "name": "Casa do Alentejo",
+            "id": "day-4-lis-ze-da-mouraria",
+            "name": "Zé da Mouraria",
             "type": "lunch",
             "timeSlot": "lunch",
-            "estimatedCost": 220,
-            "costPerPerson": 110,
+            "estimatedCost": 170,
+            "costPerPerson": 85,
             "time": "12:30",
-            "duration": "2h",
-            "location": "Baixa (2 pax)",
-            "rating": 4.5,
+            "duration": "1.5h",
+            "location": "Mouraria (2 pax)",
+            "rating": 4.6,
             "status": "suggestion",
             "tips": [
-              "Palácio neomourisco escondido atrás de uma porta discreta",
-              "Cozinha alentejana: açorda e carne de porco à alentejana",
-              "Suba a escadaria só para ver o pátio, mesmo sem comer"
+              "~10 min de deslocamento (do passeio da manhã) — escolhido pela qualidade (gastronomia nos seus interesses)",
+              "Tasca tradicional com doses fartas",
+              "O bacalhau assado é referência na cidade",
+              "Só almoço e fecha domingo — chegue antes das 13h"
             ],
             "source": "kinu"
           },
@@ -1203,7 +1198,7 @@
             "source": "kinu"
           }
         ],
-        "totalCost": 990
+        "totalCost": 940
       },
       {
         "dayNumber": 6,
@@ -1245,22 +1240,19 @@
             "source": "kinu"
           },
           {
-            "id": "day-5-lis-timeout-market",
-            "name": "Time Out Market (Mercado da Ribeira)",
+            "id": "day-5-lis3-este-oeste",
+            "name": "Este Oeste (CCB)",
             "type": "lunch",
             "timeSlot": "lunch",
-            "estimatedCost": 200,
-            "costPerPerson": 100,
+            "estimatedCost": 220,
+            "costPerPerson": 110,
             "time": "12:30",
             "duration": "1.5h",
-            "location": "Cais do Sodré (2 pax)",
-            "rating": 4.5,
+            "location": "Belém (2 pax)",
+            "rating": 4.4,
             "status": "suggestion",
             "tips": [
-              "~25 min de deslocamento (do passeio da manhã) — escolhido pela qualidade (gastronomia nos seus interesses)",
-              "Os melhores chefs de Lisboa em bancas num mercado histórico",
-              "Cada um pede numa banca e senta junto nas mesas comunitárias",
-              "Vá fora do horário de pico — lota"
+              "Pizzas, massas e sushi no Centro Cultural de Belém, na Praça do Império"
             ],
             "source": "kinu"
           },
@@ -1301,7 +1293,7 @@
             "source": "kinu"
           }
         ],
-        "totalCost": 670
+        "totalCost": 690
       },
       {
         "dayNumber": 7,

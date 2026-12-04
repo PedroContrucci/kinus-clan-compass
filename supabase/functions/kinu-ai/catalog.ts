@@ -1,6 +1,6 @@
 // GERADO por scripts/build-kinu-catalog.ts — NÃO EDITAR À MÃO.
 // Fonte: src/data/destinationActivities.ts + src/data/curatedHotels.ts
-// 28 cidades · 1616 atividades · 247 hotéis
+// 28 cidades · 1622 atividades · 247 hotéis
 //
 // Este arquivo é o que permite ao KINU responder sobre uma cidade curada SEM viagem
 // ativa e SEM o front ter adivinhado a cidade na mensagem. Ele viaja com o deploy da
@@ -2309,6 +2309,48 @@ export const CATALOG: Record<string, CatalogCity> = {
         "neighborhood": "Parque das Nações",
         "costBRL": 40,
         "tip": "Teleférico sobre o Tejo ligando o Oceanário à Torre Vasco da Gama"
+      },
+      {
+        "name": "Darwin's Café",
+        "category": "lunch",
+        "neighborhood": "Belém",
+        "costBRL": 110,
+        "tip": "Massas, risotos e pratos portugueses à beira-rio, na Fundação Champalimaud, de frente para a Torre de Belém"
+      },
+      {
+        "name": "Este Oeste (CCB)",
+        "category": "lunch",
+        "neighborhood": "Belém",
+        "costBRL": 110,
+        "tip": "Pizzas, massas e sushi no Centro Cultural de Belém, na Praça do Império"
+      },
+      {
+        "name": "Honorato (Belém)",
+        "category": "lunch",
+        "neighborhood": "Belém",
+        "costBRL": 70,
+        "tip": "Hambúrgueres a poucos passos do Mosteiro dos Jerónimos, com mesas ao ar livre"
+      },
+      {
+        "name": "Senhor Peixe",
+        "category": "lunch",
+        "neighborhood": "Parque das Nações",
+        "costBRL": 110,
+        "tip": "Peixe fresco de Setúbal na grelha, com viveiro de caranguejo e lagosta"
+      },
+      {
+        "name": "Submerso (Oceanário)",
+        "category": "lunch",
+        "neighborhood": "Parque das Nações",
+        "costBRL": 110,
+        "tip": "Petiscos portugueses para dividir, atrás do Oceanário, com vista para o Tejo"
+      },
+      {
+        "name": "ZeroZero (Parque das Nações)",
+        "category": "lunch",
+        "neighborhood": "Parque das Nações",
+        "costBRL": 90,
+        "tip": "Pizzas com mesas viradas para o rio, no Parque das Nações"
       }
     ],
     "hotels": [

@@ -111,7 +111,7 @@ export const LANDMARKS: Record<string, CityLandmarks> = {
       'lis2-sol-e-pesca': 'hidden_gem',
       'lis2-tasca-chico': 'hidden_gem',
     },
-    food: ['lis-bonjardim', 'lis-casa-alentejo', 'lis-cevicheria', 'lis-clube-fado', 'lis-confeitaria-nacional', 'lis-copenhagen-coffee', 'lis-fabrica-coffee', 'lis-frade-dos-mares', 'lis-manteigaria', 'lis-o-trevo', 'lis-pap-acorda', 'lis-pasteis-belem', 'lis-ponto-final', 'lis-ramiro', 'lis-solar-presuntos', 'lis-taberna-flores', 'lis-timeout-market', 'lis-velho-eurico', 'lis-ze-da-mouraria', 'lis2-chapito', 'lis2-dear-breakfast', 'lis2-sol-e-pesca'],
+    food: ['lis-bonjardim', 'lis-casa-alentejo', 'lis-cevicheria', 'lis-clube-fado', 'lis-confeitaria-nacional', 'lis-copenhagen-coffee', 'lis-fabrica-coffee', 'lis-frade-dos-mares', 'lis-manteigaria', 'lis-o-trevo', 'lis-pap-acorda', 'lis-pasteis-belem', 'lis-ponto-final', 'lis-ramiro', 'lis-solar-presuntos', 'lis-taberna-flores', 'lis-timeout-market', 'lis-velho-eurico', 'lis-ze-da-mouraria', 'lis2-chapito', 'lis2-dear-breakfast', 'lis2-sol-e-pesca', 'lis3-darwins-cafe', 'lis3-este-oeste', 'lis3-honorato-belem', 'lis3-senhor-peixe', 'lis3-submerso', 'lis3-zerozero-pdn'],
   },
   'Orlando': {
     slug: 'orlando',
