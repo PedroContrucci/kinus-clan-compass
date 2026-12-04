@@ -38,3 +38,7 @@ tsc limpo · vitest 108 arquivos, 1060 passed, 0 failed · build ok
 ## Push (feat)
 To https://github.com/PedroContrucci/kinus-clan-compass
    4030fd9..e65cd87  main -> main
+
+## Adendo — push do docs
+To https://github.com/PedroContrucci/kinus-clan-compass
+   e65cd87..cbd4a0f  main -> main
