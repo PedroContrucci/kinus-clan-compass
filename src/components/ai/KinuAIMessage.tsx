@@ -76,7 +76,7 @@ export function KinuAIMessage({ message }: KinuAIMessageProps) {
           return (
             <>
               <p className="mt-2 text-[11px] text-muted-foreground">consultei: {v.titulo}</p>
-              <v.Painel tripId={message.painel.params.tripId} />
+              {!message.painel.semCaixa && <v.Painel tripId={message.painel.params.tripId} />}
             </>
           );
         })()}

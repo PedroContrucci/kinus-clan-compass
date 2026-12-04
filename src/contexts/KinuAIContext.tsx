@@ -19,7 +19,7 @@ import { razaoLines, razaoTotals } from "@/lib/razaoLines";
 import { trackTripCreated } from "@/lib/tripEvents";
 import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
-import { VISOES, TEXTO_SEM_VIAGEM, type VisaoId } from "@/lib/visoes";
+import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, type VisaoId } from "@/lib/visoes";
 
 export interface KinuActionHandlers {
   trocar_atividade?: (params: { dia: number; atividade_atual: string; nova_atividade: string }) => string | null | Promise<string | null>;
@@ -330,11 +330,11 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
 
   // M36a: a viagem lida é a mesma que o chat já usa (a aberta na tela, senão a escolhida na conversa).
   const publicarPainel = useCallback((visao: VisaoId) => {
-    const id = tripContext?.tripId ?? (chosenTripId && chosenTripId !== NO_TRIP ? chosenTripId : null);
-    const trip = id ? getTrip(id) : null;
     const agora = new Date();
+    const trip = viagemDosAtalhos({ aberta: tripContext?.tripId, escolhida: chosenTripId }, listTrips(), agora);
+    const dados = trip ? VISOES[visao].ler(trip, {}, agora) : null;
     const msg: KinuMessage = trip
-      ? { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(VISOES[visao].ler(trip, {}, agora) as never), timestamp: agora, painel: { visao, params: { tripId: trip.id } } }
+      ? { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(dados as never), timestamp: agora, painel: { visao, params: { tripId: trip.id }, semCaixa: !VISOES[visao].temCaixa(dados as never) } }
       : { id: `msg-${Date.now()}-painel-sem`, role: 'assistant', content: TEXTO_SEM_VIAGEM, timestamp: agora };
     setMessages((prev) => [...prev, msg]);
   }, [tripContext?.tripId, chosenTripId]);

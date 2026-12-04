@@ -71,8 +71,8 @@ describe('M36a — painéis na conversa', () => {
     expect(screen.getByRole('button', { name: /Meu voo/ })).toBeTruthy();
   });
 
-  it('sem viagem: nenhum chip novo; publicar sem viagem diz "Abra uma viagem para eu mostrar."', async () => {
-    em(13, 7); await mk();
+  it('sem viagem (nenhuma em curso hoje): publicar diz "Abra uma viagem para eu mostrar." (M36a2: com uma única em curso o Início passou a agir sobre ela)', async () => {
+    em(20, 7); await mk();
     const ref: { k: ReturnType<typeof useKinuAI> | null } = { k: null };
     const P = () => { ref.k = useKinuAI(); return null; };
     render(<KinuAIProvider><P /></KinuAIProvider>);
@@ -98,11 +98,10 @@ describe('M36a — painéis na conversa', () => {
     const busca = { key: 'k', searchedAt: '2026-12-04T10:00:00', outbound: [GOL], return: [LATAM], pending: true };
     const clicar = () => fireEvent.click(screen.getByRole('button', { name: /Meu voo/ }));
 
-    it('(c) sem busca → "Sem voo encontrado ainda nesta viagem."', async () => {
+    it('(c) sem busca → linha do voo estimado da tela da viagem (M36a2: a frase "Sem voo encontrado…" saiu)', async () => {
       em(5, 7); await mk(); abrir('lis'); clicar();
-      expect(tela()).toContain('Sem voo encontrado ainda nesta viagem.');
+      expect(tela()).toContain('Voo estimado ·');
       expect(tela()).toContain('consultei: voo');
-      console.log('M36A-voo-c:', screen.getByTestId('painel-voo').textContent);
     });
 
     it('(a) pendente → pendingFlightLine + analysisSummary, idênticos às funções do DraftCockpit', async () => {
