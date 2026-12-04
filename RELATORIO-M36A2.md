@@ -33,3 +33,10 @@ tsc limpo · vitest 107 arquivos, 1050 passed, 0 failed, 3 skipped + 1 todo (já
 
 ## Commit
 42a33e5 fix(assistente): voo estimado na visão, atalhos na frente e no Início (M36a2)
+
+## Adendo — saída literal dos pushes
+```
+To https://github.com/PedroContrucci/kinus-clan-compass
+   0ff7cf0..42a33e5  main -> main      (fix)
+   42a33e5..08d00c2  main -> main      (docs: RELATORIO)
+```
