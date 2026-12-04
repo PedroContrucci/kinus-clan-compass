@@ -15,7 +15,7 @@ import type { StoredTrip } from '@/lib/tripStore';
 import { syncTripFlightPlannedFinances } from '@/lib/flightFinance';
 import { isKinuBuilt } from '@/lib/kinuBuilt';
 import { plannedFlightToSelected, offerToSelected, writeFlightsThrough, estimateOf } from '@/lib/flightModel';
-import { pickBest, explainPick, flightChoiceLine, flightAppliedNotice, flightSearchKey, shouldAutoSearch, type KinuFlightSearch } from '@/lib/flightRanking';
+import { pickBest, pendingFlightPair, pendingFlightQuote, pendingFlightLine, explainPick, flightChoiceLine, flightAppliedNotice, flightSearchKey, shouldAutoSearch, type KinuFlightSearch } from '@/lib/flightRanking';
 import { useFlightSearch } from '@/hooks/useFlightSearch';
 import { airfarePaxOf } from '@/lib/pax';
 import { flightSearchRoute } from '@/lib/timezone';
@@ -154,7 +154,8 @@ export function flightPillSubtitle(trip: { outboundFlight?: SelectedFlight; kinu
   if ((out?.chosenBy === 'kinu' && out.kinuPick) || out?.chosenBy === 'user') return flightChoiceLine(out);
   if (trip.kinuFlightSearch?.pending) {
     const best = pickBest(trip.kinuFlightSearch.outbound);
-    if (best) return `KINU encontrou: ${explainPick(best)} · aplicar`;
+    const q = pendingFlightQuote(trip);
+    if (best) return `KINU encontrou: ${q ? pendingFlightLine(q) : explainPick(best)} · aplicar`;
   }
   if (out?.source === 'estimate') return 'Voo estimado · toque para ver preços de referência';
   return 'Escolha os voos de ida e volta';
@@ -298,10 +299,7 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
   const applyPendingPick = useCallback(() => {
     const rec = trip.kinuFlightSearch;
     if (!rec) return;
-    const keep = (cur: SelectedFlight | undefined, list: SelectedFlight[], leg: 'outbound' | 'return') =>
-      cur?.chosenBy === 'user' ? cur : pickBest(list, 'kinu', leg) ?? cur;
-    const out = keep(trip.outboundFlight, rec.outbound, 'outbound');
-    const ret = keep(trip.returnFlight, rec.return, 'return');
+    const { out, ret } = pendingFlightPair(trip) ?? {};
     if (!out || !ret) return;
     setSelectedOutbound(out);
     setSelectedReturn(ret);
@@ -318,6 +316,7 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
   const stageEstimate = estimateOf(trip);
   const stageCurrent = { outbound: trip.outboundFlight, return: trip.returnFlight };
   const pendingPick = trip.kinuFlightSearch?.pending ? pickBest(trip.kinuFlightSearch.outbound) : null;
+  const pendingQuote = pendingPick ? pendingFlightQuote(trip) : null;
 
   // Toque numa opção grava NA HORA (write-through, chosenBy 'user'), ida e volta independentes.
   // O roteiro é replanejado quando o painel fecha (botão ou linha): nunca fica com voo velho.
@@ -451,7 +450,7 @@ export const DraftCockpit = ({ trip, onSave, onActivate, onClose, onUpdateTrip, 
     {regenDialog}
     {pendingPick && (
       <div className="mx-4 mt-3 p-3 rounded-xl border border-primary/40 bg-primary/10 text-sm flex items-center justify-between gap-3">
-        <span className="text-foreground">KINU encontrou: {explainPick(pendingPick)}</span>
+        <span className="text-foreground">KINU encontrou: {pendingQuote ? pendingFlightLine(pendingQuote) : explainPick(pendingPick)}</span>
         <button type="button" onClick={applyPendingPick} className="text-primary font-medium hover:underline shrink-0">aplicar</button>
       </div>
     )}

@@ -16,6 +16,8 @@
 // Desempate final: preço exato, depois id — nunca a ordem de chegada da API.
 import type { SelectedFlight } from '@/lib/itineraryEngine';
 import { flightDaysLater } from '@/lib/flightModel';
+import { getSelectedFlightPlannedTotal } from '@/lib/flightFinance';
+import { airfarePaxOf } from '@/lib/pax';
 import { airportCity } from '@/lib/timezone';
 
 /** Faixa de empate de preço: até 5% acima do menor conta como "mesmo preço". */
@@ -188,6 +190,64 @@ export function flightChoiceLine(
     ...(f.chosenBy === 'user' ? [] : pickReasons(f)),
   ];
   return `${subject} escolheu: ${parts.join(' · ')}`;
+}
+
+/**
+ * O par que o botão "aplicar" aplica (única fonte: o botão e a faixa leem daqui).
+ * Perna escolhida pelo usuário fica; senão o melhor da busca; sem cotação, a perna atual (estimativa).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function pendingFlightPair(trip: any): { out?: SelectedFlight; ret?: SelectedFlight } | null {
+  const rec = trip?.kinuFlightSearch;
+  if (!rec) return null;
+  const keep = (cur: SelectedFlight | undefined, list: SelectedFlight[], leg: FlightLeg) =>
+    cur?.chosenBy === 'user' ? cur : pickBest(list, 'kinu', leg) ?? cur;
+  return { out: keep(trip.outboundFlight, rec.outbound ?? [], 'outbound'), ret: keep(trip.returnFlight, rec.return ?? [], 'return') };
+}
+
+export interface PendingFlightQuote {
+  out: SelectedFlight; ret: SelectedFlight;
+  perPerson: number; total: number; payers: number;
+  outEstimated: boolean; retEstimated: boolean; cheapest: boolean;
+}
+
+/** Preço do par que "aplicar" aplicaria; null se não há voo encontrado pendente ou nenhuma perna cotada. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function pendingFlightQuote(trip: any): PendingFlightQuote | null {
+  if (!trip?.kinuFlightSearch?.pending) return null;
+  const pair = pendingFlightPair(trip);
+  if (!pair?.out || !pair.ret) return null;
+  const { out, ret } = pair;
+  const outEstimated = out.source === 'estimate';
+  const retEstimated = ret.source === 'estimate';
+  if (outEstimated && retEstimated) return null;
+  // Mesma conta do write-through: flightFinance sobre o par aplicado.
+  const total = getSelectedFlightPlannedTotal({ ...trip, outboundFlight: out, returnFlight: ret });
+  if (total == null) return null;
+  const rec = trip.kinuFlightSearch;
+  const lowest = (list: SelectedFlight[]) => Math.min(...list.map((f) => f.option.price));
+  const cheap = (f: SelectedFlight, list: SelectedFlight[] = []) =>
+    f.source === 'estimate' || list.length === 0 || f.option.price <= lowest(list) * (1 + PRICE_TIE_PCT);
+  return {
+    out, ret, total, payers: airfarePaxOf(trip).payers,
+    perPerson: out.option.price + ret.option.price,
+    outEstimated, retEstimated,
+    cheapest: cheap(out, rec.outbound) && cheap(ret, rec.return),
+  };
+}
+
+/** "com escala · chega 07:55 (+1) · ida + volta R$ 6.836/pessoa · R$ 27.344 para 4 pagantes · preço de referência" */
+export function pendingFlightLine(q: PendingFlightQuote): string {
+  const est = q.retEstimated ? ' (volta estimada)' : q.outEstimated ? ' (ida estimada)' : '';
+  const reasons = pickReasons(q.out).filter((r) => q.cheapest || !r.startsWith('menor preço'));
+  return [
+    q.out.option.isDirect ? 'direto' : 'com escala',
+    arrivalText(q.out),
+    `ida + volta ${brl(q.perPerson)}/pessoa${est}`,
+    `${brl(q.total)} para ${q.payers} ${q.payers === 1 ? 'pagante' : 'pagantes'}`,
+    ...reasons,
+    'preço de referência',
+  ].join(' · ');
 }
 
 /** Aviso ao aplicar o voo do KINU: na viagem importada o roteiro do usuário é mantido; só os horários mudam. */

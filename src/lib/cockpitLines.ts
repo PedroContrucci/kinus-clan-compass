@@ -7,6 +7,7 @@ import { catalogFor } from '@/lib/interestsFor';
 import { catalogIdOf } from '@/lib/localAchievements';
 import { planBreakdown } from '@/lib/planTotals';
 import { dayWindowUsage, type PlanDay, type PlanDayItem, type PlanRulesContext } from '@/lib/itineraryValidator';
+import { pendingFlightQuote } from '@/lib/flightRanking';
 import type { UnplacedEdit } from '@/lib/replanItinerary';
 
 const brl = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
@@ -29,7 +30,14 @@ export function analysisSummary(trip: any): string {
   const plan = planBreakdown(trip);
   const budget = Number(trip?.budget) || 0;
   const parts: string[] = [];
-  if (budget > 0 && plan.total > 0) parts.push(plan.total <= budget ? 'dentro do teto' : `${brl(plan.total - budget)} acima do teto`);
+  const verdict = (total: number) => (total <= budget ? 'dentro do teto' : `${brl(total - budget)} acima do teto`);
+  // M34: voo encontrado e ainda não aplicado + teto informado pelo usuário → os dois números.
+  const quote = trip?.budgetSource === 'user' && budget > 0 && plan.total > 0 ? pendingFlightQuote(trip) : null;
+  if (quote) {
+    const found = plan.total - plan.flights + quote.total;
+    parts.push(`${verdict(plan.total)} com o voo estimado`);
+    parts.push(found <= budget ? 'dentro do teto com o voo encontrado' : `${brl(found - budget)} acima com o voo encontrado`);
+  } else if (budget > 0 && plan.total > 0) parts.push(verdict(plan.total));
   const daytrips = daysWithTag(trip, 'daytrip');
   if (daytrips > 0) parts.push(`${daytrips} ${daytrips === 1 ? 'bate-volta' : 'bate-voltas'}`);
   const beach = daysWithTag(trip, 'beach');
