@@ -15,6 +15,7 @@ import { FirstTripFlow } from '@/components/onboarding/FirstTripFlow';
 import { PlanDoors } from '@/components/onboarding/PlanDoors';
 import { NewPlanningWizard } from '@/components/wizard/NewPlanningWizard';
 import { CheckinBanner } from '@/components/checkin/CheckinBanner';
+import { HojeCard } from '@/components/hoje/HojeCard';
 import { ViagensVividas } from '@/components/viagens/ViagensVividas';
 import { fetchOnboardingPrefs, readCachedPrefs } from '@/lib/onboarding';
 import { toast } from '@/hooks/use-toast';
@@ -185,6 +186,9 @@ const Inicio = () => {
             <li key={t.id} className="space-y-1">
               {ACTIVE.has(String(t.status)) && (
                 <CheckinBanner trip={t} compact onOpen={() => navigate(`/inicio?trip=${t.id}`)} />
+              )}
+              {ACTIVE.has(String(t.status)) && (
+                <HojeCard trip={t} onOpen={() => navigate(`/inicio?trip=${t.id}`)} />
               )}
               <TripLinha
                 trip={t}

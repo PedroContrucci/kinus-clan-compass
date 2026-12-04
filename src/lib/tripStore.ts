@@ -149,6 +149,8 @@ function normalizeTripDays(days: any[] = []): SavedTrip['days'] {
             ...(activity?.kind ? { kind: activity.kind } : {}),
             ...(activity?.location ? { location: activity.location } : {}),
             ...(activity?.edited ? { edited: true } : {}),
+            // M35: "feito" (ISO) — sem esta linha a leitura descarta a marca.
+            ...(activity?.doneAt ? { doneAt: activity.doneAt } : {}),
             // M22b-4: marcas da importação (sem elas a tela perde selo, "sem valor" e aviso de janela).
             ...(activity?.importedFrom ? { importedFrom: activity.importedFrom } : {}),
             ...(activity?.importedName ? { importedName: activity.importedName } : {}),
@@ -358,6 +360,21 @@ export function updateTrip(
   writeAll(trips);
 
   return updated;
+}
+
+/** M35: marca/desmarca "feito" (doneAt ISO) num item, pelo caminho normal de gravação. */
+export function setItemDone(tripId: string, itemId: string, feito: boolean, agora: Date = new Date()): StoredTrip | null {
+  return updateTrip(tripId, (trip) => ({
+    ...trip,
+    days: trip.days.map((d) => ({
+      ...d,
+      activities: d.activities.map((a) => {
+        if (a.id !== itemId) return a;
+        const { doneAt: _drop, ...rest } = a as typeof a & { doneAt?: string };
+        return (feito ? { ...rest, doneAt: agora.toISOString() } : rest) as typeof a;
+      }),
+    })),
+  }));
 }
 
 /** Remove a viagem E o histórico de preços dela — fecha o vazamento do recon §4.9. */
