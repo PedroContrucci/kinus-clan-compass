@@ -25,39 +25,48 @@ const mk = async (status = 'active') => addTrip({ ...(await buildDraftTrip({
 } as never)), id: 'lis', status } as StoredTrip);
 
 const em = (d: number, h: number, m = 0) => { vi.setSystemTime(new Date(2027, 0, d, h, m)); };
+const linha = () => screen.getByTestId('hoje-card').querySelector('button[aria-expanded]') as HTMLElement;
+const abrirLinha = () => { if (linha().getAttribute('aria-expanded') !== 'true') fireEvent.click(linha()); };
 const abrir = () => render(<MemoryRouter initialEntries={['/inicio']}><Routes><Route path="/inicio" element={<Inicio />} /></Routes></MemoryRouter>);
 const destaque = () => { const li = screen.getByTestId('hoje-destaque').closest('li')!; return `${within(li).getByText(/^\d\d:\d\d$/).textContent} ${li.textContent}`; };
 
-beforeEach(() => { clearTrips(); vi.useFakeTimers({ toFake: ['Date'] }); });
+beforeEach(() => { localStorage.clear(); clearTrips(); vi.useFakeTimers({ toFake: ['Date'] }); });
 afterEach(() => vi.useRealTimers());
 
 describe('M35 — Hoje', () => {
   it('1. 13/01 07:00 → dia 4 de 6; Próximo = 08:00', async () => {
     em(13, 7); await mk(); abrir();
-    expect(screen.getByText('Hoje em Lisboa · dia 4 de 6')).toBeTruthy();
+    expect(linha().textContent).toMatch(/^Hoje · dia 4 de 6 · Próximo 08:00 .+/);
+    expect(screen.queryAllByTestId('hoje-item')).toHaveLength(0);
+    abrirLinha();
     expect(screen.getByTestId('hoje-destaque').textContent).toBe('Próximo');
     expect(destaque()).toContain('08:00');
     expect(screen.getAllByTestId('hoje-item')).toHaveLength(6);
   });
   it('2. 13/01 12:45 → Agora no almoço das 12:30', async () => {
     em(13, 12, 45); await mk(); abrir();
+    expect(linha().textContent).toMatch(/Agora 12:30 /);
+    abrirLinha();
     expect(screen.getByTestId('hoje-destaque').textContent).toBe('Agora');
     expect(destaque()).toContain('12:30');
   });
   it('3. 13/01 23:00 → Dia concluído', async () => {
     em(13, 23); await mk(); abrir();
-    expect(screen.getByText('Dia concluído')).toBeTruthy();
+    expect(linha().textContent).toBe('Hoje · dia 4 de 6 · Dia concluído▾');
+    abrirLinha();
     expect(screen.queryByTestId('hoje-destaque')).toBeNull();
   });
   it('4. 10/01 08:00 → partida, 1 linha (voo), sem Mapa', async () => {
     em(10, 8); await mk(); abrir();
-    expect(screen.getByText('Hoje: partida para Lisboa · dia 1 de 6')).toBeTruthy();
+    expect(linha().textContent).toMatch(/^Hoje · dia 1 de 6 · /);
+    abrirLinha();
+    expect(screen.getByText('Partida para Lisboa')).toBeTruthy();
     const itens = screen.getAllByTestId('hoje-item');
     expect(itens).toHaveLength(1);
     expect(within(itens[0]).queryByText('Mapa')).toBeNull();
   });
   it('5. 15/01 11:00 → destaque no voo de volta', async () => {
-    em(15, 11); await mk(); abrir();
+    em(15, 11); await mk(); abrir(); abrirLinha();
     expect(destaque()).toContain('14:00');
     expect(screen.getByTestId('hoje-destaque').closest('li')!.textContent).toMatch(/oo/);
   });
@@ -68,7 +77,7 @@ describe('M35 — Hoje', () => {
     await mk('completed'); abrir(); expect(screen.queryByTestId('hoje-card')).toBeNull();
   });
   it('7+8. Feito grava doneAt (sobrevive à releitura), risca, avança; Desfazer apaga', async () => {
-    em(13, 7); await mk(); abrir();
+    em(13, 7); await mk(); abrir(); abrirLinha();
     const nome = within(screen.getAllByTestId('hoje-item')[0]).getByText('Fábrica Coffee Roasters').textContent!;
     fireEvent.click(screen.getByLabelText(`Marcar ${nome} como feito`));
     const feitoDe = () => listTrips()[0].days[3].activities.find((a: { name: string }) => a.name === nome) as { doneAt?: string };
@@ -81,7 +90,7 @@ describe('M35 — Hoje', () => {
     expect(destaque()).toContain('08:00');
   });
   it('9. link do Mapa = URL do drawer; ocultação igual', async () => {
-    em(13, 7); await mk(); abrir();
+    em(13, 7); await mk(); abrir(); abrirLinha();
     const li = screen.getAllByTestId('hoje-item')[1];
     const href = within(li).getByText('Mapa').getAttribute('href');
     expect(href).toBe('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Castelo de São Jorge, Lisboa'));
@@ -90,11 +99,26 @@ describe('M35 — Hoje', () => {
     expect(mapaUrl('Voo GRU → LIS', 'Lisboa')).toBeNull();
     expect(mapaUrl('Check-in no hotel', 'Lisboa')).toBeNull();
   });
+  it('c. tocar abre os 6 itens; tocar de novo recolhe; aria-expanded', async () => {
+    em(13, 7); await mk(); abrir();
+    expect(linha().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(linha());
+    expect(linha().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getAllByTestId('hoje-item')).toHaveLength(6);
+    fireEvent.click(linha());
+    expect(screen.queryAllByTestId('hoje-item')).toHaveLength(0);
+  });
+  it('e. estado aberto lembrado ao remontar', async () => {
+    em(13, 7); await mk(); const r = abrir(); abrirLinha(); r.unmount();
+    abrir();
+    expect(linha().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getAllByTestId('hoje-item')).toHaveLength(6);
+  });
   it('relógio: recalcula a cada 60 s', async () => {
     vi.useRealTimers(); vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 0, 13, 9, 29, 30));
     await mk(); abrir();
-    expect(screen.getByTestId('hoje-destaque').textContent).toBe('Próximo');
+    expect(linha().textContent).toMatch(/Próximo 09:30/);
     act(() => { vi.advanceTimersByTime(60_000); });
-    expect(screen.getByTestId('hoje-destaque').textContent).toBe('Agora');
+    expect(linha().textContent).toMatch(/Agora 09:30/);
   });
 });

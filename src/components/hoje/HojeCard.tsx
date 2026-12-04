@@ -1,9 +1,11 @@
-// M35 — cartão "Hoje" do Início. Próprio: não importa Viagens nem RoteiroDia.
+// M35/M35b — linha "Hoje" do Início (recolhida por padrão), dentro do cartão da viagem. Próprio: não importa Viagens nem RoteiroDia.
 import { useEffect, useState } from 'react';
 import { destaqueDoDia, diaDeHoje, mapaUrl } from '@/lib/hoje';
 import { setItemDone, type StoredTrip } from '@/lib/tripStore';
 
 interface Props { trip: StoredTrip; onOpen: () => void; agora?: Date }
+
+const lerAberto = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 
 const touch = 'min-h-[44px] min-w-[44px] px-2 rounded-lg text-xs';
 
@@ -19,17 +21,35 @@ export const HojeCard = ({ trip, onOpen, agora }: Props) => {
   }, [agora]);
   const now = agora ?? relogio;
 
+  const dia = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const chave = `kinu:hoje-aberto:${trip.id}:${dia}`;
+  const [aberto, setAberto] = useState(() => lerAberto(chave));
+  useEffect(() => { setAberto(lerAberto(chave)); }, [chave]);
+  const alternar = () => {
+    const prox = !aberto;
+    setAberto(prox);
+    try { localStorage.setItem(chave, prox ? '1' : '0'); } catch { /* sem storage: vale recolhido */ }
+  };
+
   const hoje = diaDeHoje(trip, now);
   if (!hoje) return null;
   const { n, m, itens } = hoje;
   const destaque = destaqueDoDia(itens, now);
   const cidade = String(trip.destination ?? '');
-  const titulo = n === 1 ? `Hoje: partida para ${cidade} · dia ${n} de ${m}` : `Hoje em ${cidade} · dia ${n} de ${m}`;
+  const emDestaque0 = destaque ? itens.find((i) => i.id === destaque.id) : undefined;
+  const resumo = `Hoje · dia ${n} de ${m} · `;
+  const resumoFim = emDestaque0 && destaque ? `${destaque.rotulo} ${emDestaque0.time} ${emDestaque0.name}` : 'Dia concluído';
 
   return (
-    <section data-testid="hoje-card" className="bg-card border border-primary/40 rounded-xl p-3">
-      <h2 className="text-sm font-semibold text-foreground font-['Outfit']">{titulo}</h2>
-      <ul className="mt-2">
+    <section data-testid="hoje-card" className="border-t border-border">
+      <button type="button" onClick={alternar} aria-expanded={aberto}
+        className="w-full flex items-center gap-2 px-3 min-h-[44px] text-left text-sm text-foreground">
+        <span className="flex-1 min-w-0 truncate whitespace-nowrap">{resumo + resumoFim}</span>
+        <span aria-hidden className="shrink-0 text-muted-foreground">{aberto ? '▴' : '▾'}</span>
+      </button>
+      {aberto && (<div className="px-3 pb-2">
+      {n === 1 && <p className="text-sm font-medium text-foreground">Partida para {cidade}</p>}
+      <ul>
         {itens.map((it) => {
           const feito = Boolean(it.doneAt);
           const url = mapaUrl(it.name, cidade);
@@ -56,8 +76,8 @@ export const HojeCard = ({ trip, onOpen, agora }: Props) => {
           );
         })}
       </ul>
-      {!destaque && <p data-testid="hoje-concluido" className="text-sm text-muted-foreground mt-1">Dia concluído</p>}
       <button type="button" onClick={onOpen} className="mt-1 min-h-[44px] text-sm text-primary">Ver roteiro completo</button>
+      </div>)}
     </section>
   );
 };

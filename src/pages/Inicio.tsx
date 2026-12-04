@@ -1,7 +1,7 @@
 // Início — C.7: a aba única. Suas viagens em linhas + "Planejar nova viagem" (fluxo curto do
 // onboarding v2). Composição do que já existe: a viagem aberta é a tela da Viagens (DraftCockpit
 // no rascunho, 4 abas na ativa), o planejar é o FirstTripFlow, os valores vêm do razão.
-import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useState, lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { BottomNav } from '@/components/shared/BottomNav';
@@ -36,9 +36,10 @@ interface TripLinhaProps {
   onToggle: () => void;
   onOpenTrip: () => void;
   onDelete: () => void;
+  children?: ReactNode;
 }
 
-const TripLinha = ({ trip, open, onToggle, onOpenTrip, onDelete }: TripLinhaProps) => {
+const TripLinha = ({ trip, open, onToggle, onOpenTrip, onDelete, children }: TripLinhaProps) => {
   const [confirming, setConfirming] = useState(false);
   useEffect(() => { if (!open) setConfirming(false); }, [open]);
   const planned = razaoTotals(razaoLines(trip)).planned;
@@ -57,6 +58,7 @@ const TripLinha = ({ trip, open, onToggle, onOpenTrip, onDelete }: TripLinhaProp
         <button onClick={onToggle} aria-expanded={open} aria-label={`Mais opções de ${trip.destination}`}
           className="shrink-0 text-muted-foreground min-h-[44px] min-w-[32px]">…</button>
       </div>
+      {children}
       {open && (
         <div className="flex items-center justify-end gap-3 px-3 pb-2 text-sm">
           {confirming ? (
@@ -187,16 +189,17 @@ const Inicio = () => {
               {ACTIVE.has(String(t.status)) && (
                 <CheckinBanner trip={t} compact onOpen={() => navigate(`/inicio?trip=${t.id}`)} />
               )}
-              {ACTIVE.has(String(t.status)) && (
-                <HojeCard trip={t} onOpen={() => navigate(`/inicio?trip=${t.id}`)} />
-              )}
               <TripLinha
                 trip={t}
                 open={openId === t.id}
                 onToggle={() => setOpenId((cur) => (cur === t.id ? null : t.id))}
                 onOpenTrip={() => navigate(`/inicio?trip=${t.id}`)}
                 onDelete={() => handleDelete(t)}
-              />
+              >
+                {ACTIVE.has(String(t.status)) && (
+                  <HojeCard trip={t} onOpen={() => navigate(`/inicio?trip=${t.id}`)} />
+                )}
+              </TripLinha>
             </li>
           ))}
           <li>
