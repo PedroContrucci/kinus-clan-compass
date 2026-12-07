@@ -19,6 +19,7 @@ import { razaoLines, razaoTotals } from "@/lib/razaoLines";
 import { trackTripCreated } from "@/lib/tripEvents";
 import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
+import { tripContextFromTrip } from "@/lib/tripContext";
 import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, type VisaoId } from "@/lib/visoes";
 
 export interface KinuActionHandlers {
@@ -293,6 +294,20 @@ interface KinuAIContextType {
 }
 
 
+/** M36b: mensagem do painel — a MESMA do atalho (texto da máquina + "consultei:" + painel). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mensagemDoPainel(visao: VisaoId, trip: any | null, agora: Date): KinuMessage {
+  const dados = trip ? VISOES[visao].ler(trip, {}, agora) : null;
+  return trip
+    ? { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(dados as never), timestamp: agora, painel: { visao, params: { tripId: trip.id }, semCaixa: !VISOES[visao].temCaixa(dados as never) } }
+    : { id: `msg-${Date.now()}-painel-sem`, role: 'assistant', content: TEXTO_SEM_VIAGEM, timestamp: agora };
+}
+
+/** M36b guarda: a frase de ligação do modelo não pode ter dígito, "R$" nem passar de 140 caracteres. */
+export function fraseDeLigacaoValida(f: string): boolean {
+  return f.length > 0 && f.length <= 140 && !/\d|R\$/.test(f);
+}
+
 const KinuAIContext = createContext<KinuAIContextType | undefined>(undefined);
 
 export function KinuAIProvider({ children }: { children: ReactNode }) {
@@ -332,11 +347,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
   const publicarPainel = useCallback((visao: VisaoId) => {
     const agora = new Date();
     const trip = viagemDosAtalhos({ aberta: tripContext?.tripId, escolhida: chosenTripId }, listTrips(), agora);
-    const dados = trip ? VISOES[visao].ler(trip, {}, agora) : null;
-    const msg: KinuMessage = trip
-      ? { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(dados as never), timestamp: agora, painel: { visao, params: { tripId: trip.id }, semCaixa: !VISOES[visao].temCaixa(dados as never) } }
-      : { id: `msg-${Date.now()}-painel-sem`, role: 'assistant', content: TEXTO_SEM_VIAGEM, timestamp: agora };
-    setMessages((prev) => [...prev, msg]);
+    setMessages((prev) => [...prev, mensagemDoPainel(visao, trip, agora)]);
   }, [tripContext?.tripId, chosenTripId]);
 
   // Abertura do chat com a viagem acontecendo: um evento por dia por viagem.
@@ -394,16 +405,20 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         chosen = tripChoiceFromMessage(content, visible);
         if (chosen) setChosenTripId(chosen);
       }
+      // M36b: sem tela de viagem aberta, a viagem em curso hoje (ou a escolhida no chip) entra com o MESMO contexto da tela.
+      const agora = new Date();
+      const viagemSemTela = tripContext ? null : viagemDosAtalhos({ aberta: null, escolhida: chosen }, allTrips, agora);
+      const ctxEnvio: KinuTripContext | null = tripContext ?? (viagemSemTela ? tripContextFromTrip(viagemSemTela, undefined, agora) : null);
       const account = buildAccountPayload(allTrips, {
         profileName: await profileName(),
-        openTripId: tripContext?.tripId,
+        openTripId: ctxEnvio?.tripId,
         chosenTripId: chosen,
       });
       // Viagem escolhida (não aberta) alimenta o catálogo/dicas como se fosse a ativa.
-      const chosenTrip = !tripContext?.destination && chosen && chosen !== NO_TRIP
+      const chosenTrip = !ctxEnvio?.destination && chosen && chosen !== NO_TRIP
         ? visible.find((t) => t.id === chosen)
         : undefined;
-      const focusDestination = tripContext?.destination ?? chosenTrip?.destination;
+      const focusDestination = ctxEnvio?.destination ?? chosenTrip?.destination;
 
       // Detecção explícita (mensagem) ou viagem ativa têm prioridade e sobrescrevem a
       // pegajosa; só caímos nela quando não há nem uma nem outra.
@@ -425,7 +440,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
 
       // Build compact itineraryDays, cap total payload ~4000 chars
       let itineraryDays: Array<{ day: number; date: string; items: string[] }> | undefined;
-      const rawDays = tripContext?.itineraryDays;
+      const rawDays = ctxEnvio?.itineraryDays;
       if (rawDays && rawDays.length > 0) {
         const capped = rawDays.slice(0, 12).map((d) => ({
           day: d.day,
@@ -457,7 +472,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         body: {
           message: content,
           // O recorte "durante" é calculado no envio: fase, dia corrente e plano de hoje.
-          context: tripContext ? { ...tripContext, ...(buildDuranteContext(tripContext) ?? {}) } : tripContext,
+          context: ctxEnvio ? { ...ctxEnvio, ...(buildDuranteContext(ctxEnvio) ?? {}) } : ctxEnvio,
           history,
           isEmergency,
           curatedCityNames: CURATED_CITIES,
@@ -476,7 +491,13 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         throw new Error(data.error);
       }
 
-      const rawActions: any[] = Array.isArray(data.proposedActions) ? data.proposedActions : [];
+      const rawAll: any[] = Array.isArray(data.proposedActions) ? data.proposedActions : [];
+      // M36b: mostrar_painel é resolvida aqui; o modelo escolhe a visão e nunca recebe os dados.
+      const visaoPedida = rawAll
+        .filter((a) => a && a.type === 'mostrar_painel')
+        .map((a) => a.params?.visao)
+        .find((v): v is VisaoId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(VISOES, v));
+      const rawActions = rawAll.filter((a) => !(a && a.type === 'mostrar_painel'));
       const proposedActions: ProposedAction[] = rawActions
         .filter((a) => a && typeof a.type === 'string')
         .map((a) => ({
@@ -485,15 +506,23 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
           status: 'pending' as const,
         }));
 
-      const assistantMessage: KinuMessage = {
-        id: `msg-${Date.now()}-response`,
-        role: "assistant",
-        content: data.message,
-        timestamp: new Date(),
-        proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
-      };
-
-      setMessages(prev => [...prev, assistantMessage]);
+      const texto = String(data.message ?? '').trim();
+      const novas: KinuMessage[] = [];
+      // Com painel: a frase do modelo só entra (balão próprio, antes) se passar na guarda — ou se acompanha outras ações.
+      if ((texto || proposedActions.length > 0) && (!visaoPedida || proposedActions.length > 0 || fraseDeLigacaoValida(texto))) {
+        novas.push({
+          id: `msg-${Date.now()}-response`,
+          role: "assistant",
+          content: texto,
+          timestamp: new Date(),
+          proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
+        });
+      }
+      if (visaoPedida) {
+        const tripPainel = viagemDosAtalhos({ aberta: tripContext?.tripId, escolhida: chosen }, allTrips, agora);
+        novas.push(mensagemDoPainel(visaoPedida, tripPainel, agora));
+      }
+      if (novas.length > 0) setMessages(prev => [...prev, ...novas]);
     } catch (error) {
       console.error("Error sending message to KINU:", error);
       

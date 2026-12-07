@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useKinuAI } from "@/contexts/KinuAIContext";
+import { tripContextFromTrip } from '@/lib/tripContext';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, ChevronRight, Plane, Building, MapPin, Utensils, Car, ShoppingBag, Loader2 } from 'lucide-react';
 import { format, differenceInDays, addDays, parseISO } from 'date-fns';
@@ -204,50 +205,7 @@ const Viagens = ({ tripId, onExit }: ViagensProps = {}) => {
   // Feed trip context to KINU AI when selected trip changes
   useEffect(() => {
     if (selectedTrip) {
-      setTripContext({
-        destination: selectedTrip.destination,
-        country: selectedTrip.country,
-        startDate: selectedTrip.startDate,
-        endDate: selectedTrip.endDate,
-        budget: selectedTrip.budget,
-        budgetUsed: selectedTrip.finances?.confirmed || 0,
-        travelStyle: selectedTrip.budgetType,
-        travelers: selectedTrip.travelers,
-        activities: selectedTrip.days?.flatMap(d => d.activities.map(a => a.name)).slice(0, 10) || [],
-        daysUntilTrip: selectedTrip.startDate ? differenceInDays(new Date(selectedTrip.startDate), new Date()) : undefined,
-        hotelName: selectedTrip.accommodation?.name,
-        hotelNeighborhood: selectedTrip.accommodation?.neighborhood,
-        jetLagSeverity: (selectedTrip as any).jetLagSeverity,
-        checklistProgress: Math.round(((selectedTrip.checklist || []).filter(i => i.checked).length / Math.max(1, (selectedTrip.checklist || []).length)) * 100),
-        confirmedActivities: selectedTrip.days?.reduce((s, d) => s + d.activities.filter(a => a.status === 'confirmed').length, 0) || 0,
-        totalActivities: selectedTrip.days?.reduce((s, d) => s + d.activities.length, 0) || 0,
-        flightConfirmed: selectedTrip.flights?.outbound?.status === 'confirmed',
-        hotelConfirmed: selectedTrip.accommodation?.status === 'confirmed',
-        interests: (selectedTrip as any).travelInterests,
-        flightDuration: selectedTrip.flights?.outbound?.duration,
-        tripId: selectedTrip.id,
-        // Cru, para o modo DURANTE montar o plano de hoje (horário, status, bairro, coord).
-        itineraryActivities: (selectedTrip.days || []).slice(0, 12).map((d) => ({
-          day: d.day,
-          date: d.date || '',
-          activities: (d.activities || []).slice(0, 20).map((a) => ({
-            id: a.id,
-            time: a.time,
-            name: a.name,
-            category: a.category,
-            status: a.status,
-            neighborhood: (a as { neighborhood?: string }).neighborhood,
-          })),
-        })),
-        itineraryDays: (selectedTrip.days || []).slice(0, 12).map((d) => ({
-          day: d.day,
-          date: selectedTrip.startDate
-            ? format(addDays(new Date(selectedTrip.startDate), d.day - 1), "dd/MM (EEEE)", { locale: ptBR }).replace("-feira", "")
-            : d.date || '',
-          items: (d.activities || []).slice(0, 8).map((a) => `${a.time || ''} ${a.name || ''}`.trim()),
-        })),
-        activeTab,
-      });
+      setTripContext(tripContextFromTrip(selectedTrip, activeTab));
     } else {
       setTripContext(null);
     }

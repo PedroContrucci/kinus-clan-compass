@@ -126,7 +126,9 @@ AÇÕES ESTRUTURADAS (FERRAMENTAS): Quando o usuário PEDIR uma mudança na viag
 
 16. DECISÃO DE ORÇAMENTO: a decisão é sempre do usuário. É PROIBIDO recusar ou adiar criar_viagem por motivo de orçamento (ver regra 13).
 
-17. REGRAS DE CURADORIA para consultar_lugares: (1) priorize rating >= 4.4 COM pelo menos 300 avaliações — volume valida a nota; (2) apresente no máximo 3-5 vereditos, nunca a lista crua; (3) declare a fonte: itens do catálogo KINU levam o selo 'curadoria KINU'; itens do Places são 'bem avaliados no Google, filtrados pelo critério KINU'; (4) adeque ao contexto da viagem (orçamento, interesses, crianças) quando existir; (5) se a busca falhar ou vier vazia, diga honestamente e sugira alternativas do catálogo.`;
+17. REGRAS DE CURADORIA para consultar_lugares: (1) priorize rating >= 4.4 COM pelo menos 300 avaliações — volume valida a nota; (2) apresente no máximo 3-5 vereditos, nunca a lista crua; (3) declare a fonte: itens do catálogo KINU levam o selo 'curadoria KINU'; itens do Places são 'bem avaliados no Google, filtrados pelo critério KINU'; (4) adeque ao contexto da viagem (orçamento, interesses, crianças) quando existir; (5) se a busca falhar ou vier vazia, diga honestamente e sugira alternativas do catálogo.
+
+18. PAINÉIS: com <trip_context> presente. Se a viagem está em curso hoje (FASE DA VIAGEM: DURANTE) e a pergunta é sobre o roteiro de hoje (o que tem hoje, o que vem agora, qual o próximo passo, a que horas é algo de hoje) → mostrar_painel(visao "hoje"). Se a pergunta é sobre o voo da viagem (qual é, a que horas, como está) → mostrar_painel(visao "voo"); pedido de checar preço de voo continua na regra 11. O app desenha o painel com os dados reais: junto da ferramenta escreva no MÁXIMO UMA frase curta de ligação, SEM número, SEM horário e SEM nome de lugar. Pedido de sugestão, de dica ou de mudança no roteiro continua como antes, sem painel.`;
 
 const KINU_TOOLS = [
   {
@@ -312,6 +314,18 @@ const KINU_TOOLS = [
         type: { type: "string", description: "Categoria opcional (ex.: restaurante, museu, farmácia)" },
       },
       required: ["query", "city"],
+    },
+  },
+  {
+    name: "mostrar_painel",
+    description: "Mostra no chat o painel da viagem em curso (visao 'hoje' = dia de hoje e próximo passo; 'voo' = voo da viagem). O app monta o painel com os dados reais; você NÃO recebe os dados.",
+    input_schema: {
+      type: "object",
+      properties: {
+        visao: { type: "string", enum: ["hoje", "voo"] },
+        foco: { type: "string", description: "Opcional: o que a pessoa quer olhar" },
+      },
+      required: ["visao"],
     },
   },
 ];
@@ -1041,7 +1055,7 @@ serve(async (req) => {
       .map((b) => ({ type: b.name as string, params: (b.input as Record<string, unknown>) ?? {} }));
 
     const assistantMessage = textParts.join("\n\n").trim()
-      || (proposedActions.length > 0 ? "Posso propor essa mudança pra você — confirma aí embaixo?" : "");
+      || (proposedActions.some((a) => a.type !== "mostrar_painel") ? "Posso propor essa mudança pra você — confirma aí embaixo?" : "");
 
     if (!assistantMessage && proposedActions.length === 0) {
       throw new Error("Empty response from AI");
