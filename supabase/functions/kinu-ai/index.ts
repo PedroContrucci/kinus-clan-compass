@@ -3,7 +3,7 @@ import { corsGate } from "../_shared/http.ts";
 import { shadowIdentify, shadowHeader } from "../_shared/verifyKinuBetaJwt.ts";
 import { checkRate, recordGuard } from "../_shared/telemetry.ts";
 // M37: guarda de nomes na saída (modo sombra — só mede, nunca altera a resposta).
-import { guardNames, shadowLogLine } from "../_shared/nameGuard.ts";
+import { guardNames, guardLogLine, namesForOutput } from "../_shared/nameGuard.ts";
 // Catálogo curado das 21 cidades, gerado por scripts/build-kinu-catalog.ts e
 // deployado junto com esta function. É o que permite responder sobre uma cidade
 // curada sem viagem ativa e sem o front ter adivinhado a cidade na mensagem.
@@ -1068,8 +1068,11 @@ serve(async (req) => {
       throw new Error("Empty response from AI");
     }
 
-    // M37 — guarda de nomes em MODO SOMBRA. Só mede: nunca altera assistantMessage,
-    // nunca espera I/O (recordGuard é fire-and-forget) e qualquer erro daqui é engolido.
+    // M37b — guarda de nomes: MARCA, nunca troca assistantMessage. Fonte inclui o
+    // <account_context> (origem do perfil). Falha aberta: erro aqui = resposta normal,
+    // sem linha; nunca espera I/O (recordGuard é fire-and-forget).
+    let naoVerificados: string[] | undefined;
+    let naoVerificadosMais = 0;
     try {
       const toolTexts = messages.flatMap((m) =>
         Array.isArray(m.content)
@@ -1086,16 +1089,23 @@ serve(async (req) => {
         catalogBlock,
         cityLine,
         contextStr,
+        gate.block,
         ...toolTexts,
         ...Object.keys(CATALOG),
       ];
       const verdict = assistantMessage ? guardNames(assistantMessage, sources, userTexts) : null;
       if (verdict) {
-        console.log(shadowLogLine(verdict));
+        console.log(guardLogLine(verdict));
         recordGuard(verdict.outcome);
+        if (verdict.outcome === "marked") {
+          naoVerificados = namesForOutput(verdict.flagged);
+          naoVerificadosMais = Math.max(0, verdict.flagged.length - naoVerificados.length);
+        }
       }
     } catch (_guardErr) {
-      console.log(shadowLogLine({ outcome: "error" }));
+      naoVerificados = undefined;
+      naoVerificadosMais = 0;
+      console.log(guardLogLine({ outcome: "error" }));
       recordGuard("error");
     }
 
@@ -1103,6 +1113,7 @@ serve(async (req) => {
       JSON.stringify({ 
         message: assistantMessage,
         proposedActions,
+        ...(naoVerificados ? { naoVerificados, ...(naoVerificadosMais > 0 ? { naoVerificadosMais } : {}) } : {}),
         usage: data.usage 
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }

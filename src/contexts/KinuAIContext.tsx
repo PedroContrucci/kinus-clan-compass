@@ -509,6 +509,11 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         }));
 
       const texto = String(data.message ?? '').trim();
+      // M37b: nomes não verificados (só exibição; o histórico enviado ao modelo é role+content).
+      const nv: string[] = Array.isArray(data.naoVerificados)
+        ? data.naoVerificados.filter((n: unknown) => typeof n === 'string' && n.trim()).slice(0, 5).map((n: string) => n.slice(0, 40))
+        : [];
+      const nvMais = nv.length > 0 && Number.isInteger(data.naoVerificadosMais) && data.naoVerificadosMais > 0 ? data.naoVerificadosMais : undefined;
       const novas: KinuMessage[] = [];
       // Com painel: a frase do modelo só entra (balão próprio, antes) se passar na guarda — ou se acompanha outras ações.
       if ((texto || proposedActions.length > 0) && (!visaoPedida || proposedActions.length > 0 || fraseDeLigacaoValida(texto))) {
@@ -518,6 +523,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
           content: texto,
           timestamp: new Date(),
           proposedActions: proposedActions.length > 0 ? proposedActions : undefined,
+          ...(nv.length > 0 ? { naoVerificados: nv, naoVerificadosMais: nvMais } : {}),
         });
       }
       if (visaoPedida) {

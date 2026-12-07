@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { KinuMessage, ProposedAction } from "@/types/kinuAI";
+import { KinuMessage, ProposedAction, linhaNaoVerificado } from "@/types/kinuAI";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useKinuAI } from "@/contexts/KinuAIContext";
@@ -84,6 +84,10 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
             </>
           );
         })()}
+
+        {!isUser && linhaNaoVerificado(message.naoVerificados, message.naoVerificadosMais) && (
+          <p className="mt-2 text-[11px] text-muted-foreground">{linhaNaoVerificado(message.naoVerificados, message.naoVerificadosMais)}</p>
+        )}
 
         {!isUser && message.proposedActions && message.proposedActions.length > 0 && (
           <div className="mt-3 space-y-2">

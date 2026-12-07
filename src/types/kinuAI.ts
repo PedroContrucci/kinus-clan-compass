@@ -23,6 +23,10 @@ export interface KinuMessage {
   timestamp: Date;
   isEmergency?: boolean;
   proposedActions?: ProposedAction[];
+  /** M37b: nomes próprios da resposta que o KINU não achou nas fontes (≤5). Só exibição — nunca vai ao histórico do modelo. */
+  naoVerificados?: string[];
+  /** M37b: quantos nomes além dos listados. */
+  naoVerificadosMais?: number;
   /** M36a: painel de uma visão (hoje/voo) desenhado sob o texto; redesenhado com o dado de agora. */
   painel?: { visao: 'hoje' | 'voo' | 'orcamento' | 'dia'; params?: { tripId?: string; dia?: number }; semCaixa?: boolean };
 }
@@ -153,3 +157,9 @@ export const EMERGENCY_KEYWORDS = [
   "acidente",
   "perigo",
 ];
+
+/** M37b: "não verificado pelo KINU: Galeão, GIG" (até 5 nomes; mais que isso termina com " e mais N"). */
+export function linhaNaoVerificado(nomes: string[] | undefined, mais?: number): string | null {
+  if (!nomes || nomes.length === 0) return null;
+  return `não verificado pelo KINU: ${nomes.join(', ')}${mais && mais > 0 ? ` e mais ${mais}` : ''}`;
+}

@@ -1,7 +1,7 @@
 // M37 — guarda de nomes (modo sombra). Sem rede. REAIS = transcritos de produção (07/12); SINTÉTICOS = escritos pelo Claude.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { guardNames, extractCandidates, keyOf, shadowLogLine } from '../../supabase/functions/_shared/nameGuard';
+import { guardNames, extractCandidates, keyOf, guardLogLine } from '../../supabase/functions/_shared/nameGuard';
 import { CATALOG } from '../../supabase/functions/kinu-ai/catalog';
 
 const rio = CATALOG['Rio de Janeiro'];
@@ -35,9 +35,9 @@ const SINT = [
 ];
 
 describe('M37 — guarda de nomes (sombra)', () => {
-  it('REAL: resposta do aeroporto sai flagged_multi e pega os nomes sem fonte', () => {
+  it('REAL: resposta do aeroporto sai marked e pega os nomes sem fonte', () => {
     const r = check(AEROPORTO, ['tem lugar bom para comer no aeroporto?']);
-    expect(r.outcome).toBe('flagged_multi');
+    expect(r.outcome).toBe('marked');
     const hit = (n: string) => r.flagged.some((f) => f.includes(n));
     const pegos = [hit('GIG') || hit('Galeão'), hit('SDU') || hit('Santos Dumont'), hit("Bob's"), hit('Outback'), hit('Spoleto'), hit('Colombo')];
     console.log('M37 aeroporto — pegou', pegos.filter(Boolean).length, 'de 6:', JSON.stringify(r.flagged));
@@ -65,18 +65,18 @@ describe('M37 — guarda de nomes (sombra)', () => {
   });
 
   it('eco: nome digitado pelo usuário em qualquer mensagem conta como permitido', () => {
-    expect(check('Boa pedida o **Bar do Zeca**!').outcome).toBe('flagged');
+    expect(check('Boa pedida o **Bar do Zeca**!').outcome).toBe('marked');
     expect(guardNames('Boa pedida o **Bar do Zeca**!', sources, ['antes eu falei do Bar do Zeca']).outcome).toBe('clean');
   });
 
-  it('flagged = 1 candidato; flagged_multi = 2+ distintos; log sem texto do usuário e ≤5×40', () => {
-    expect(check('Vá ao **Bar do Zeca**.').outcome).toBe('flagged');
+  it('marked com 1+ candidatos; log sem texto do usuário e ≤5×40', () => {
+    expect(check('Vá ao **Bar do Zeca**.').outcome).toBe('marked');
     const r = check('**Alfa Beta**, **Gama Delta**, **Epsilon Zeta**, **Eta Theta**, **Iota Kappa**, **Lambda Mu**.');
-    expect(r.outcome).toBe('flagged_multi');
-    expect(shadowLogLine(r)).toMatch(/^\[m37-shadow\] outcome=flagged_multi n=6 cands=\[.*\]$/);
-    expect(JSON.parse(shadowLogLine(r).split('cands=')[1])).toHaveLength(5);
-    expect(shadowLogLine({ outcome: 'clean', flagged: [] })).toBe('[m37-shadow] outcome=clean');
-    expect(shadowLogLine({ outcome: 'error' })).toBe('[m37-shadow] outcome=error');
+    expect(r.outcome).toBe('marked');
+    expect(guardLogLine(r)).toMatch(/^\[m37-guard\] outcome=marked n=6 cands=\[.*\]$/);
+    expect(JSON.parse(guardLogLine(r).split('cands=')[1])).toHaveLength(5);
+    expect(guardLogLine({ outcome: 'clean', flagged: [] })).toBe('[m37-guard] outcome=clean');
+    expect(guardLogLine({ outcome: 'error' })).toBe('[m37-guard] outcome=error');
   });
 
   it('partir no conector do início da frase; caixa-alta comum ignorada', () => {
@@ -87,7 +87,7 @@ describe('M37 — guarda de nomes (sombra)', () => {
   it('o gancho em index.ts: depois de assistantMessage, antes do Response, em try/catch, sem reatribuir a resposta', () => {
     const src = readFileSync('supabase/functions/kinu-ai/index.ts', 'utf8');
     const iMsg = src.indexOf('const assistantMessage =');
-    const iHook = src.indexOf('M37 — guarda de nomes em MODO SOMBRA');
+    const iHook = src.indexOf('M37b — guarda de nomes: MARCA');
     const iResp = src.indexOf('JSON.stringify({ \n        message: assistantMessage');
     expect(iMsg).toBeGreaterThan(0);
     expect(iHook).toBeGreaterThan(iMsg);

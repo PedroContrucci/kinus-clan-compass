@@ -1,18 +1,20 @@
 // supabase/functions/_shared/nameGuard.ts
-// M37 — guarda de nomes próprios na saída do kinu-ai. MODO SOMBRA: só mede.
+// M37/M37b — guarda de nomes próprios na saída do kinu-ai. MARCA, nunca troca a resposta.
 // Extrai candidatos a nome próprio do texto do MODELO e confere contra as fontes
-// que o modelo tinha (catálogo, <trip_context>, resultado de ferramenta, mensagens
-// do usuário). Não chama modelo, não altera resposta, não lança.
+// que o modelo tinha (catálogo, <trip_context>, <account_context>, resultado de
+// ferramenta, mensagens do usuário). Não chama modelo, não altera resposta, não lança.
 // Sem imports (roda no Node/vitest e no Deno).
 //
-// Limite conhecido: confere NOME, não FATO. Nome permitido em lugar errado
-// ("filial da Confeitaria Colombo no Santos Dumont") passa.
+// Limites conhecidos: confere NOME, não FATO. Nome permitido em lugar errado
+// ("filial da Confeitaria Colombo no Santos Dumont") passa; conselho de memória sem
+// nome próprio passa; palavra solta que é parte de outro nome do catálogo
+// ("Azul" ~ "Pavão Azul") passa.
 
-export type GuardOutcome = "clean" | "flagged" | "flagged_multi";
+export type GuardOutcome = "clean" | "marked";
 
 export interface GuardResult {
   outcome: GuardOutcome;
-  /** Candidatos acusados, distintos, na ordem do texto. */
+  /** Candidatos não verificados, distintos, na ordem do texto (como o modelo escreveu). */
   flagged: string[];
 }
 
@@ -56,6 +58,39 @@ function isSentenceStart(raw: string): boolean {
   // início do texto, depois de . ! ? : … ou quebra de linha; aceita marcador de lista,
   // negrito, aspas e emoji entre o fim da frase anterior e a palavra.
   return /(^|[.!?…:]\s+|\n\s*)(?:[*_"“(]|\p{Extended_Pictographic}|️|\s)*(?:(?:[-•]|\d+[.)])\s*)?(?:[*_"“(]|\p{Extended_Pictographic}|️|\s)*$/u.test(raw);
+}
+
+// M37b (b): utilidades e serviços públicos. O candidato só passa se TODOS os tokens
+// (fora artigos/preposições) estiverem aqui: "Polícia Civil" passa, "Hospital Civil" não.
+const UTIL_TOKENS = new Set([
+  "google", "maps", "uber", "99", "waze", "whatsapp", "samu", "bombeiros", "corpo", "upa", "policia", "militar", "civil",
+  "defesa", "consulado", "embaixada", "delegacia", "pronto", "socorro", "federal", "cvv",
+]);
+// M37b (d): siglas que não são lugar.
+const NOISE = new Set(["fps", "uv", "spf", "iof", "cpf", "sus", "rg"]);
+// M37b (e): separadores que colam candidatos ("Rio → São Paulo", "LATAM, Gol", "Galeão (GIG)").
+const SEP = /\s*(?:→|->|–|—|,|;|\/|\(|\))\s*/;
+
+/**
+ * M37b: (c) frase comum fora; (e) parte candidatos colados; (d) ruído fora.
+ * A regra (c) roda ANTES de partir: 2+ palavras sem maiúscula depois da primeira
+ * ("Roupas leves", "Trajes de banho") não é nome.
+ */
+export function refineCandidates(cands: string[]): string[] {
+  const out: string[] = [];
+  for (const c of cands) {
+    const toks = c.trim().split(/\s+/);
+    if (
+      toks.length > 1 &&
+      !toks.slice(1).some((t) => /^\p{Lu}/u.test(t) && !NOISE.has(normName(t)) && !CONNECTORS.has(normName(t)))
+    ) continue;
+    for (const part of c.split(SEP)) {
+      const p = part.trim();
+      if (p.length < 2 || NOISE.has(normName(p))) continue;
+      out.push(p);
+    }
+  }
+  return [...new Set(out)];
 }
 
 export function extractCandidates(text: string): string[] {
@@ -110,11 +145,12 @@ export function extractCandidates(text: string): string[] {
 export function guardNames(reply: string, sources: string[], userTexts: string[]): GuardResult {
   const hay = " " + [...sources, ...userTexts].map(keyOf).join(" zzsep ") + " ";
   const flagged: string[] = [];
-  for (const cand of extractCandidates(reply)) {
+  for (const cand of refineCandidates(extractCandidates(reply))) {
     const ok = (c: string) => {
       const k = keyOf(c);
       if (!k) return true;
       if (k.split(" ").every((t) => COMMON.has(t))) return true;
+      if (k.split(" ").every((t) => UTIL_TOKENS.has(t))) return true;
       return hay.includes(" " + k + " ");
     };
     if (ok(cand)) continue;
@@ -124,12 +160,17 @@ export function guardNames(reply: string, sources: string[], userTexts: string[]
       for (const p of parts) if (!ok(p) && !flagged.includes(p)) flagged.push(p);
     } else flagged.push(cand);
   }
-  return { outcome: flagged.length === 0 ? "clean" : flagged.length === 1 ? "flagged" : "flagged_multi", flagged };
+  return { outcome: flagged.length === 0 ? "clean" : "marked", flagged };
 }
 
-/** Linha de log da sombra: sem lista em clean; ≤5 candidatos de ≤40 chars. */
-export function shadowLogLine(r: GuardResult | { outcome: "error" }): string {
-  if (r.outcome === "clean" || r.outcome === "error") return `[m37-shadow] outcome=${r.outcome}`;
+/** Até 5 nomes de ≤40 caracteres — o que vai ao log e ao JSON da function. */
+export function namesForOutput(flagged: string[]): string[] {
+  return flagged.slice(0, 5).map((c) => c.slice(0, 40));
+}
+
+/** Linha de log: sem lista em clean/error; marked traz n e ≤5 candidatos de ≤40 chars. */
+export function guardLogLine(r: GuardResult | { outcome: "error" }): string {
+  if (r.outcome === "clean" || r.outcome === "error") return `[m37-guard] outcome=${r.outcome}`;
   const g = r as GuardResult;
-  return `[m37-shadow] outcome=${g.outcome} n=${g.flagged.length} cands=${JSON.stringify(g.flagged.slice(0, 5).map((c) => c.slice(0, 40)))}`;
+  return `[m37-guard] outcome=${g.outcome} n=${g.flagged.length} cands=${JSON.stringify(namesForOutput(g.flagged))}`;
 }

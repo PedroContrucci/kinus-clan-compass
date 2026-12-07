@@ -153,7 +153,7 @@ export function recordRequest(req: Request, fn: string, who: ShadowVerdict | nul
 }
 
 /**
- * M37 — conta o veredicto da guarda de nomes. Fire-and-forget como recordRequest.
+ * M37/M37b — conta o veredicto da guarda de nomes (clean | marked | error). Fire-and-forget como recordRequest.
  *
  * Chave CONSTANTE por veredicto (`guard:<outcome>`): nada de IP, usuário ou texto.
  * ATENÇÃO: `shadow_outcome_bucket` (SQL) colapsa outcome fora da allowlist em
@@ -161,7 +161,7 @@ export function recordRequest(req: Request, fn: string, who: ShadowVerdict | nul
  * veredicto está em `rate_limits` (fn='kinu-ai-guard', bucket_key='guard:<outcome>',
  * hits por hora, retenção 7 dias).
  */
-export function recordGuard(outcome: "clean" | "flagged" | "flagged_multi" | "error"): void {
+export function recordGuard(outcome: "clean" | "marked" | "error"): void {
   try {
     const label = safeLabel(outcome, "unknown");
     const pending = postRpc("kinu-ai-guard", label, `guard:${label}`).catch((err) => {
