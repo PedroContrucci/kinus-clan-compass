@@ -1,6 +1,6 @@
 // PainelResumo — C.11: o Painel resume e redireciona. Três linhas que só LEEM
 // (razão, prontidão, dias do roteiro) e levam à aba. Nenhuma conta nova aqui.
-import { razaoLines, razaoTotals } from '@/lib/razaoLines';
+import { linhaFinanceiro } from '@/lib/razaoLines';
 import { prontidao, requiresBooking, roteiroKind } from '@/lib/roteiroBlocks';
 import type { TripActivity } from '@/types/trip';
 interface PainelResumoProps {
@@ -8,8 +8,6 @@ interface PainelResumoProps {
   trip: any;
   onNavigateTab: (tab: string) => void;
 }
-
-const brl = (n: number) => `R$ ${Math.round(n).toLocaleString('pt-BR')}`;
 
 function Linha({ icon, title, line, onClick, testId }: { icon: string; title: string; line: string; onClick: () => void; testId: string }) {
   return (
@@ -42,8 +40,6 @@ export const PainelResumo = ({ trip, onNavigateTab }: PainelResumoProps) => {
 
   const reservas = visitas.filter(requiresBooking).length;
 
-  const { planned, confirmed } = razaoTotals(razaoLines(trip));
-
   const budget = Number(trip?.budget) || 0;
 
   const p = prontidao(trip);
@@ -56,7 +52,7 @@ const roteiroLine = days.length > 0
 
     : 'Roteiro ainda não gerado';
 
-  const financeiroLine = `Orçamento ${brl(budget)} · Planejado ${brl(planned)} · Confirmado ${brl(confirmed)}`;
+  const financeiroLine = linhaFinanceiro(trip);
 
   const prontidaoLine = `${p.done} de ${p.total} itens fechados`;
 

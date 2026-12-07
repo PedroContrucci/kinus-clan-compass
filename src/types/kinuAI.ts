@@ -24,7 +24,7 @@ export interface KinuMessage {
   isEmergency?: boolean;
   proposedActions?: ProposedAction[];
   /** M36a: painel de uma visão (hoje/voo) desenhado sob o texto; redesenhado com o dado de agora. */
-  painel?: { visao: 'hoje' | 'voo'; params?: { tripId?: string }; semCaixa?: boolean };
+  painel?: { visao: 'hoje' | 'voo' | 'orcamento' | 'dia'; params?: { tripId?: string; dia?: number }; semCaixa?: boolean };
 }
 
 /** Onde a viagem está no tempo — calculado da data de hoje, nunca guardado na viagem. */
@@ -58,6 +58,8 @@ export interface KinuTripContext {
   tripPhase?: TripPhase;
   currentDayIndex?: number;
   todayDate?: string;
+  /** M36e: hora do aparelho, "HH:MM" (só com a viagem em curso). */
+  todayTime?: string;
   todayPlan?: KinuTodayStop[];
   todayHotel?: { name: string; neighborhood?: string; lat?: number; lng?: number };
   /** Id da viagem ativa — só para telemetria do modo durante. */

@@ -277,3 +277,17 @@ export function razaoDesembolso(trip: any, lines: RazaoLine[]): DesembolsoMarco[
   if (reserva) out.push({ id: 'reserva', label: 'Reserva', value: reserva.value, outOfPlan: true });
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// M36e — a linha financeira do Painel e a visão "orçamento" do assistente: uma só conta, uma só string.
+// ---------------------------------------------------------------------------
+
+const brlInt = (n: number) => `R$ ${Math.round(n).toLocaleString('pt-BR')}`;
+
+/** "Orçamento R$ X · Planejado R$ Y · Confirmado R$ Z" — a linha do PainelResumo (antes inline lá). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function linhaFinanceiro(trip: any): string {
+  const { planned, confirmed } = razaoTotals(razaoLines(trip));
+  const budget = Number(trip?.budget) || 0;
+  return `Orçamento ${brlInt(budget)} · Planejado ${brlInt(planned)} · Confirmado ${brlInt(confirmed)}`;
+}

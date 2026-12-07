@@ -20,9 +20,11 @@ export function SugestoesVazio({ disabled, onPreencher }: { disabled?: boolean; 
         <>
           <button type="button" disabled={disabled} className={chip} onClick={() => publicarPainel('hoje')}>📍 Meu dia de hoje</button>
           <button type="button" disabled={disabled} className={chip} onClick={() => publicarPainel('voo')}>✈️ Meu voo</button>
+          <button type="button" disabled={disabled} className={chip} onClick={() => publicarPainel('orcamento')}>💰 Meu orçamento</button>
         </>
       ) : (
         <>
+          {viagem && <button type="button" disabled={disabled} className={chip} onClick={() => publicarPainel('orcamento')}>💰 Meu orçamento</button>}
           <button type="button" disabled={disabled} className={chip} onClick={() => onPreencher(FRASE_ROTEIRO)}>🧭 Quero um roteiro</button>
           <button type="button" disabled={disabled} className={chip} onClick={() => onPreencher(FRASE_PRONTO)}>📋 Tenho um roteiro pronto</button>
         </>

@@ -79,3 +79,21 @@ export function linhaHoje(
   const fim = item && destaque ? `${destaque.rotulo} ${item.time} ${item.name}` : 'Dia concluído';
   return `Hoje · dia ${hoje.n} de ${hoje.m} · ${fim}`;
 }
+
+/** M36e: um dia QUALQUER do roteiro. Data pela mesma conta do cabeçalho da aba Roteiro (Viagens.tsx: day.date, senão startDate + dia − 1). */
+export function diaDoRoteiro(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  trip: { days?: any[]; startDate?: unknown } | null | undefined, n: number,
+): { n: number; m: number; data: Date | null; itens: ItemHoje[] } | null {
+  const days = trip?.days;
+  if (!Array.isArray(days) || days.length === 0) return null;
+  const i = days.findIndex((d, k) => (typeof d?.day === 'number' ? d.day : k + 1) === n);
+  if (i < 0) return null;
+  const d = days[i];
+  let data: Date | null = null;
+  if (d?.date) data = parseISO(String(d.date).slice(0, 10));
+  else if (trip?.startDate) data = addDays(parseISO(String(trip.startDate).slice(0, 10)), n - 1);
+  if (data && isNaN(data.getTime())) data = null;
+  const itens = (Array.isArray(d.activities) ? d.activities : []).slice().sort((a: ItemHoje, b: ItemHoje) => toMin(a.time) - toMin(b.time));
+  return { n, m: days.length, data, itens };
+}

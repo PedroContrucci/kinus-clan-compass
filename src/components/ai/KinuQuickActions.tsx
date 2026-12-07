@@ -1,6 +1,7 @@
-import { useKinuAI, tripChipLabel, NO_TRIP } from "@/contexts/KinuAIContext";
+import { useKinuAI, tripChipLabel, NO_TRIP, accountTripsOf, buildDuranteContext } from "@/contexts/KinuAIContext";
+import { tripContextFromTrip } from "@/lib/tripContext";
 import { listTrips } from "@/lib/tripStore";
-import { hojeCaiNaViagem, viagemDosAtalhos } from "@/lib/visoes";
+import { hojeCaiNaViagem, viagemDosAtalhos, type VisaoId } from "@/lib/visoes";
 import { openClaSuggest } from "@/components/cla/ClaSuggestHost";
 
 interface KinuQuickActionsProps {
@@ -10,7 +11,15 @@ interface KinuQuickActionsProps {
 }
 
 export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActionsProps) {
-  const { sendMessage, tripContext, accountTrips, chooseTrip, chosenTripId, publicarPainel } = useKinuAI();
+  const { sendMessage, tripContext: tripContextTela, accountTrips: contaDoChat, chooseTrip, chosenTripId, publicarPainel } = useKinuAI();
+  // M36e: a viagem dos atalhos (aberta, escolhida no chip ou a única em curso) decide a fila — como decide os painéis.
+  const now = new Date();
+  const painelTrip = viagemDosAtalhos({ aberta: tripContextTela?.tripId, escolhida: chosenTripId }, listTrips(), now);
+  const tripContext = tripContextTela ?? (painelTrip ? tripContextFromTrip(painelTrip, undefined, now) : null);
+  // Fase pela mesma função do resto do app (computeTripPhase, via buildDuranteContext): primeiro e último dia contam como "durante".
+  const isDuringTrip = buildDuranteContext(tripContext, undefined, now)?.tripPhase === 'durante';
+  // No /assistente (tela cheia) o chat nunca "abre": a lista do provider fica vazia até o 1º envio — cai na lista fresca do storage.
+  const accountTrips = contaDoChat.length > 0 ? contaDoChat : accountTripsOf(listTrips());
 
   const actions: { id: string; icon: string; label: string; prompt: string; tripId?: string }[] = [];
 
@@ -21,11 +30,6 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
   } else if (tripContext?.activeTab === 'preparacao') {
     actions.push({ id: 'tab-ready', icon: '✅', label: 'O que falta?', prompt: 'O que ainda falta pra eu estar 100% pronto pra essa viagem?' });
   }
-
-  const now = new Date();
-  const tripStart = tripContext?.startDate ? new Date(tripContext.startDate) : null;
-  const tripEnd = tripContext?.endDate ? new Date(tripContext.endDate) : null;
-  const isDuringTrip = tripStart && tripEnd && now >= tripStart && now <= tripEnd;
 
   if (tripContext?.destination) {
     if (isDuringTrip) {
@@ -68,14 +72,7 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
   } else if (chosenTripId) {
     // C.7 (0b): escolhida a viagem (ou "geral") nesta sessão, os chips de escolha somem.
     // Trocar de viagem = 🗑 do chat, que zera a escolha.
-  } else if (accountTrips.length > 0) {
-    // C.6: com viagens na conta, um chip por viagem (seta a escolha da sessão) + "geral".
-    // C.7 (0b): visíveis enquanto não há escolha, com ou sem mensagens na conversa.
-    for (const t of accountTrips.slice(0, 3)) {
-      actions.push({ id: `trip-${t.id}`, icon: t.status === 'draft' ? '📝' : '✈️', label: tripChipLabel(t), prompt: '', tripId: t.id });
-    }
-    actions.push({ id: 'geral', icon: '💬', label: 'Pergunta geral', prompt: '', tripId: NO_TRIP });
-  } else {
+  } else if (accountTrips.length === 0) {
     actions.push(
       { id: 'plan', icon: '🧭', label: 'Planejar viagem', prompt: 'Me ajude a escolher um destino!' },
       { id: 'cheap', icon: '💰', label: 'Destino barato', prompt: 'Destinos baratos saindo do Brasil?' },
@@ -84,14 +81,22 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
   }
 
   const visibleActions = actions.slice(0, isDuringTrip ? 6 : 4);
+  // C.6/C.7: sem tela aberta e sem escolha, um chip por viagem (seta a escolha da sessão) + "geral" — depois dos atalhos da fase,
+  // também com a viagem em curso (a pessoa pode querer perguntar de outra).
+  if (!tripContextTela && !chosenTripId && accountTrips.length > 0) {
+    for (const t of accountTrips.slice(0, 3)) {
+      visibleActions.push({ id: `trip-${t.id}`, icon: t.status === 'draft' ? '📝' : '✈️', label: tripChipLabel(t), prompt: '', tripId: t.id });
+    }
+    visibleActions.push({ id: 'geral', icon: '💬', label: 'Pergunta geral', prompt: '', tripId: NO_TRIP });
+  }
 
   // M36a: atalhos que abrem painel na conversa, sem modelo. Acrescentados depois do corte dos demais.
-  const agoraChip = new Date();
-  const painelTrip = viagemDosAtalhos({ aberta: tripContext?.tripId, escolhida: chosenTripId }, listTrips(), agoraChip);
-  const painelChips: { id: string; icon: string; label: string; visao: 'hoje' | 'voo' }[] = [];
+  const agoraChip = now;
+  const painelChips: { id: string; icon: string; label: string; visao: VisaoId }[] = [];
   if (painelTrip) {
     if (hojeCaiNaViagem(painelTrip, agoraChip)) painelChips.push({ id: 'painel-hoje', icon: '📍', label: 'Meu dia de hoje', visao: 'hoje' });
     painelChips.push({ id: 'painel-voo', icon: '✈️', label: 'Meu voo', visao: 'voo' });
+    painelChips.push({ id: 'painel-orcamento', icon: '💰', label: 'Meu orçamento', visao: 'orcamento' });
   }
   if (visibleActions.length === 0 && painelChips.length === 0) return null;
 

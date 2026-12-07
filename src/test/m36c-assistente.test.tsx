@@ -113,12 +113,12 @@ describe('M36c', () => {
     expect(screen.queryByRole('button', { name: /Meu dia de hoje/ })).toBeNull();
   });
 
-  it('h. conversa vazia COM viagem em curso hoje: "Meu dia de hoje" e "Meu voo" primeiro, sem as de roteiro', async () => {
+  it('h. conversa vazia COM viagem em curso hoje: "Meu dia de hoje", "Meu voo" e "Meu orçamento" primeiro, sem as de roteiro', async () => {
     await mk('rio'); gravarModo('assistente');
     ir('/assistente');
     const s = await screen.findByTestId('sugestoes-vazio');
     const nomes = within(s).getAllByRole('button').map((b) => b.textContent);
-    expect(nomes).toEqual(['📍 Meu dia de hoje', '✈️ Meu voo']);
+    expect(nomes).toEqual(['📍 Meu dia de hoje', '✈️ Meu voo', '💰 Meu orçamento']);
     fireEvent.click(botao(/Meu dia de hoje/));
     await waitFor(() => expect(screen.getByTestId('hoje-card')).toBeTruthy());
   });

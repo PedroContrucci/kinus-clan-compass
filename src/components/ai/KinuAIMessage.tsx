@@ -79,8 +79,8 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
           const v = VISOES[message.painel.visao];
           return (
             <>
-              <p className="mt-2 text-[11px] text-muted-foreground">consultei: {v.titulo}</p>
-              {!message.painel.semCaixa && <v.Painel tripId={message.painel.params.tripId} />}
+              <p className="mt-2 text-[11px] text-muted-foreground">consultei: {v.rotulo}</p>
+              {!message.painel.semCaixa && <v.Painel tripId={message.painel.params.tripId} dia={message.painel.params.dia} />}
             </>
           );
         })()}

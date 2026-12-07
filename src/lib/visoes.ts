@@ -1,23 +1,28 @@
 // M36a — registro de visões do assistente: cada visão lê a viagem (funções que já existem) e devolve dados + texto.
 // Sem modelo, sem conta nova: números e nomes vêm de hoje.ts, flightRanking.ts e cockpitLines.ts.
 import { createElement, type ReactElement } from 'react';
-import { diaDeHoje, linhaHoje } from '@/lib/hoje';
+import { format } from 'date-fns';
+import { diaDeHoje, diaDoRoteiro, duracaoLegivel, linhaHoje } from '@/lib/hoje';
+import { linhaFinanceiro, razaoBreakdown, razaoLines, razaoTotals } from '@/lib/razaoLines';
+import { formatTileBRL } from '@/lib/tripScope';
 import { flightChoiceLine, pendingFlightLine, pendingFlightQuote, pickBest, explainPick } from '@/lib/flightRanking';
 import { analysisSummary } from '@/lib/cockpitLines';
 import { airfarePaxOf } from '@/lib/pax';
 import { kinuDidLines } from '@/lib/onboardingFlow';
 import { ACTIVE } from '@/lib/inicioTrips';
-import { PainelHoje, PainelVoo } from '@/components/ai/PainelVisao';
+import { PainelHoje, PainelVoo, PainelOrcamento, PainelDia } from '@/components/ai/PainelVisao';
 
-export type VisaoId = 'hoje' | 'voo';
-export interface PainelRef { visao: VisaoId; params?: { tripId?: string } }
+export type VisaoId = 'hoje' | 'voo' | 'orcamento' | 'dia';
+export interface PainelRef { visao: VisaoId; params?: { tripId?: string; dia?: number } }
 
 export interface Visao<D> {
   id: VisaoId;
   titulo: string;
+  /** Texto legível da linha "consultei:" (o id não muda). */
+  rotulo: string;
   ler: (trip: any, params: Record<string, unknown>, agora: Date) => D | null; // eslint-disable-line @typescript-eslint/no-explicit-any
   texto: (dados: D | null) => string;
-  Painel: (p: { tripId: string; agora?: Date }) => ReactElement;
+  Painel: (p: { tripId: string; agora?: Date; dia?: number }) => ReactElement;
   /** false = só há uma frase a dizer: a mensagem mostra o texto sem a caixa do painel. */
   temCaixa: (dados: D | null) => boolean;
 }
@@ -29,6 +34,7 @@ export const TEXTO_SEM_VIAGEM = 'Abra uma viagem para eu mostrar.';
 export const visaoHoje: Visao<{ linha: string }> = {
   id: 'hoje',
   titulo: 'hoje',
+  rotulo: 'hoje',
   ler: (trip, _p, agora) => { const linha = linhaHoje(trip, agora); return linha ? { linha } : null; },
   texto: (d) => d?.linha ?? TEXTO_HOJE_FORA,
   Painel: (p) => createElement(PainelHoje, p),
@@ -40,6 +46,7 @@ export interface DadosVoo { estado: 'pendente' | 'escolhido' | 'confirmado' | 'e
 export const visaoVoo: Visao<DadosVoo> = {
   id: 'voo',
   titulo: 'voo',
+  rotulo: 'voo',
   ler: (trip) => {
     const out = trip?.outboundFlight;
     // (b) confirmado ou aplicado: mesma regra do chip de voo do cockpit (flightPillSubtitle).
@@ -67,7 +74,78 @@ export const visaoVoo: Visao<DadosVoo> = {
   temCaixa: (d) => !!d && d.estado !== 'sem' && d.estado !== 'estimado',
 };
 
-export const VISOES = { hoje: visaoHoje, voo: visaoVoo } as const;
+export interface DadosOrcamento {
+  budget: number; planned: number; confirmed: number; disponivel: number;
+  categorias: { label: string; value: number }[]; analise: string; linha: string;
+}
+
+/** Mesmos números das telas: razaoLines/razaoTotals (tiles do Financeiro), linhaFinanceiro (Painel), razaoBreakdown, analysisSummary. */
+export const visaoOrcamento: Visao<DadosOrcamento> = {
+  id: 'orcamento',
+  titulo: 'orcamento',
+  rotulo: 'orçamento',
+  ler: (trip) => {
+    const lines = razaoLines(trip);
+    const { planned, confirmed } = razaoTotals(lines);
+    const budget = Number(trip?.budget) || 0;
+    return {
+      budget, planned, confirmed, disponivel: budget - planned - confirmed,
+      categorias: razaoBreakdown(lines, 'planned').map((b) => ({ label: b.label, value: b.value })),
+      analise: analysisSummary(trip), linha: linhaFinanceiro(trip),
+    };
+  },
+  // Disponível com o MESMO formato do tile (formatTileBRL: negativo vira "-R$ …").
+  texto: (d) => (d ? `${d.linha} · Disponível ${formatTileBRL(d.disponivel)}` : TEXTO_SEM_VIAGEM),
+  Painel: (p) => createElement(PainelOrcamento, p),
+  temCaixa: (d) => d !== null,
+};
+
+export type DadosDia =
+  | { ok: true; n: number; m: number; data: string; itens: { id: string; time: string; name: string; duracao: string }[] }
+  | { ok: false; m: number };
+
+export const fraseDiaFora = (m: number) => `Esta viagem vai do dia 1 ao dia ${m}. Me diga qual deles você quer ver.`;
+
+export const visaoDia: Visao<DadosDia> = {
+  id: 'dia',
+  titulo: 'dia',
+  rotulo: 'dia',
+  ler: (trip, params) => {
+    const m = Array.isArray(trip?.days) ? trip.days.length : 0;
+    const n = Number(params?.dia);
+    const d = Number.isInteger(n) && n >= 1 ? diaDoRoteiro(trip, n) : null;
+    if (!d) return { ok: false, m };
+    return { ok: true, n: d.n, m: d.m, data: d.data ? format(d.data, 'dd/MM') : '', itens: d.itens.map((i) => ({ id: i.id, time: i.time, name: i.name, duracao: i.duration ? duracaoLegivel(i.duration) : '' })) };
+  },
+  texto: (d) => {
+    if (!d || !d.ok) return fraseDiaFora(d?.m ?? 0);
+    const k = d.itens.length;
+    return `Dia ${d.n} de ${d.m}${d.data ? ` · ${d.data}` : ''} · ${k === 0 ? 'sem itens' : k === 1 ? '1 item' : `${k} itens`}.`;
+  },
+  Painel: (p) => createElement(PainelDia, p),
+  temCaixa: (d) => !!d && d.ok && d.itens.length > 0,
+};
+
+export const VISOES = { hoje: visaoHoje, voo: visaoVoo, orcamento: visaoOrcamento, dia: visaoDia } as const;
+
+export type PedidoPainel = { dia?: number; quando?: string };
+
+/**
+ * Resolve o pedido do modelo em (visão, params). `quando` (amanha/ontem) é resolvido AQUI, nunca pelo modelo; `dia` vence.
+ * O dia de hoje de uma viagem em curso vira a visão "hoje". Fora disso (quando sem viagem em curso, resultado fora da faixa)
+ * a visão "dia" fica sem número e a própria visão responde com a frase única.
+ */
+export function resolverPedidoPainel(visao: VisaoId, pedido: PedidoPainel, trip: any, agora: Date): { visao: VisaoId; params: { dia?: number } } { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (visao !== 'dia') return { visao, params: {} };
+  let n: number | undefined = Number.isInteger(pedido.dia) && (pedido.dia as number) >= 1 ? (pedido.dia as number) : undefined;
+  if (n === undefined && (pedido.quando === 'amanha' || pedido.quando === 'ontem')) {
+    const h = diaDeHoje(trip, agora);
+    if (h) n = h.n + (pedido.quando === 'amanha' ? 1 : -1);
+  }
+  const h = diaDeHoje(trip, agora);
+  if (n !== undefined && h && h.n === n) return { visao: 'hoje', params: {} };
+  return { visao: 'dia', params: n !== undefined ? { dia: n } : {} };
+}
 
 /** Guarda do chip "Meu dia de hoje": hoje cai dentro da viagem. */
 export function hojeCaiNaViagem(trip: any, agora: Date): boolean { return diaDeHoje(trip, agora) !== null; } // eslint-disable-line @typescript-eslint/no-explicit-any

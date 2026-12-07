@@ -20,6 +20,8 @@ vi.mock('@/contexts/KinuAIContext', () => ({
   useKinuAI: () => kinu.value,
   tripChipLabel: (t: { destination: string }) => t.destination,
   NO_TRIP: 'none',
+  accountTripsOf: (t: unknown[]) => t, // M36e: a fila lê a conta fresca quando o provider não a trouxe
+  buildDuranteContext: () => null,
 }));
 vi.mock('@/lib/onboarding', () => ({ readCachedPrefs: () => ({}), fetchOnboardingPrefs: async () => ({}) }));
 vi.mock('@/components/shared/PlacePhoto', () => ({ PlacePhoto: () => null }));

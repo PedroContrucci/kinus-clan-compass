@@ -20,7 +20,7 @@ import { trackTripCreated } from "@/lib/tripEvents";
 import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
 import { tripContextFromTrip } from "@/lib/tripContext";
-import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, type VisaoId } from "@/lib/visoes";
+import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, resolverPedidoPainel, type VisaoId, type PedidoPainel } from "@/lib/visoes";
 
 export interface KinuActionHandlers {
   trocar_atividade?: (params: { dia: number; atividade_atual: string; nova_atividade: string }) => string | null | Promise<string | null>;
@@ -88,7 +88,7 @@ function daysBetween(fromIso: string, toIso: string): number {
  * O recorte "durante": fase, dia corrente (0-based), plano de hoje e hotel.
  * Coordenada só quando curada (casamento por id, como no mapa) — nunca geocoding aqui.
  */
-export function buildDuranteContext(ctx: KinuTripContext | null, today: string = isoToday()) {
+export function buildDuranteContext(ctx: KinuTripContext | null, today: string = isoToday(), agora: Date = new Date()) {
   if (!ctx) return null;
   const phase = computeTripPhase(ctx.startDate, ctx.endDate, today);
   if (!phase) return null;
@@ -118,7 +118,9 @@ export function buildDuranteContext(ctx: KinuTripContext | null, today: string =
     };
   }
 
-  return { tripPhase: phase, currentDayIndex, todayDate: today, todayPlan, todayHotel } as Partial<KinuTripContext>;
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  const todayTime = `${p2(agora.getHours())}:${p2(agora.getMinutes())}`;
+  return { tripPhase: phase, currentDayIndex, todayDate: today, todayTime, todayPlan, todayHotel } as Partial<KinuTripContext>;
 }
 
 // ---------------------------------------------------------------------------
@@ -296,11 +298,11 @@ interface KinuAIContextType {
 
 /** M36b: mensagem do painel — a MESMA do atalho (texto da máquina + "consultei:" + painel). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mensagemDoPainel(visao: VisaoId, trip: any | null, agora: Date): KinuMessage {
-  const dados = trip ? VISOES[visao].ler(trip, {}, agora) : null;
-  return trip
-    ? { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(dados as never), timestamp: agora, painel: { visao, params: { tripId: trip.id }, semCaixa: !VISOES[visao].temCaixa(dados as never) } }
-    : { id: `msg-${Date.now()}-painel-sem`, role: 'assistant', content: TEXTO_SEM_VIAGEM, timestamp: agora };
+function mensagemDoPainel(visaoPedida: VisaoId, trip: any | null, agora: Date, pedido: PedidoPainel = {}): KinuMessage {
+  if (!trip) return { id: `msg-${Date.now()}-painel-sem`, role: 'assistant', content: TEXTO_SEM_VIAGEM, timestamp: agora };
+  const { visao, params } = resolverPedidoPainel(visaoPedida, pedido, trip, agora);
+  const dados = VISOES[visao].ler(trip, params, agora);
+  return { id: `msg-${Date.now()}-painel-${visao}`, role: 'assistant', content: VISOES[visao].texto(dados as never), timestamp: agora, painel: { visao, params: { tripId: trip.id, ...params }, semCaixa: !VISOES[visao].temCaixa(dados as never) } };
 }
 
 /** M36b guarda: a frase de ligação do modelo não pode ter dígito, "R$" nem passar de 140 caracteres. */
@@ -472,7 +474,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         body: {
           message: content,
           // O recorte "durante" é calculado no envio: fase, dia corrente e plano de hoje.
-          context: ctxEnvio ? { ...ctxEnvio, ...(buildDuranteContext(ctxEnvio) ?? {}) } : ctxEnvio,
+          context: ctxEnvio ? { ...ctxEnvio, ...(buildDuranteContext(ctxEnvio, isoToday(agora), agora) ?? {}) } : ctxEnvio,
           history,
           isEmergency,
           curatedCityNames: CURATED_CITIES,
@@ -493,10 +495,10 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
 
       const rawAll: any[] = Array.isArray(data.proposedActions) ? data.proposedActions : [];
       // M36b: mostrar_painel é resolvida aqui; o modelo escolhe a visão e nunca recebe os dados.
-      const visaoPedida = rawAll
-        .filter((a) => a && a.type === 'mostrar_painel')
-        .map((a) => a.params?.visao)
-        .find((v): v is VisaoId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(VISOES, v));
+      const acaoPainel = rawAll.find((a) => a && a.type === 'mostrar_painel'
+        && typeof a.params?.visao === 'string' && Object.prototype.hasOwnProperty.call(VISOES, a.params.visao));
+      const visaoPedida: VisaoId | undefined = acaoPainel?.params.visao;
+      const pedidoPainel: PedidoPainel = { dia: acaoPainel?.params?.dia, quando: acaoPainel?.params?.quando };
       const rawActions = rawAll.filter((a) => !(a && a.type === 'mostrar_painel'));
       const proposedActions: ProposedAction[] = rawActions
         .filter((a) => a && typeof a.type === 'string')
@@ -520,7 +522,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
       }
       if (visaoPedida) {
         const tripPainel = viagemDosAtalhos({ aberta: tripContext?.tripId, escolhida: chosen }, allTrips, agora);
-        novas.push(mensagemDoPainel(visaoPedida, tripPainel, agora));
+        novas.push(mensagemDoPainel(visaoPedida, tripPainel, agora, pedidoPainel));
       }
       if (novas.length > 0) setMessages(prev => [...prev, ...novas]);
     } catch (error) {
