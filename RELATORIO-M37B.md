@@ -51,3 +51,9 @@ Contagem: `select bucket_key, sum(hits) from rate_limits where fn='kinu-ai-guard
 Taxa de marcação em produção; outras cidades/dias/fases; falso positivo com nomes de outras cidades; latência; se a origem real da
 conta estava informada; render da linha em celular real; o /cost (não tenho acesso ao medidor nesta sessão; trabalho foi só leitura,
 harness local e testes, sem chamada à Anthropic nem à function).
+
+## Adendo — push do commit docs (literal)
+```
+To https://github.com/PedroContrucci/kinus-clan-compass
+   74cea1a..e46aa06  main -> main
+```
