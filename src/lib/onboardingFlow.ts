@@ -215,9 +215,10 @@ export function hotelTierZone(curated: { tier?: string; zone?: string } | undefi
 /** Rótulo do preço do voo estimado: por rota (tabela) ou genérico (perfil). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function flightPriceLabel(trip: any): string {
-  return trip?.outboundFlight?.priceSource === 'route'
-    ? 'estimativa por rota'
-    : 'estimativa genérica · cotação real na etapa Voo';
+  const base = trip?.outboundFlight?.priceSource === 'route' ? 'estimativa por rota' : 'estimativa genérica';
+  // Só o rascunho tem "etapa Voo"; na viagem ativa a linha termina na estimativa.
+  const ativa = Boolean(trip?.status) && trip.status !== 'draft';
+  return base === 'estimativa por rota' || ativa ? base : `${base} · cotação real na etapa Voo`;
 }
 
 /**

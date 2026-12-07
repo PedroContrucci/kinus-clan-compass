@@ -5,6 +5,7 @@ import { ptBR } from "date-fns/locale";
 import { useKinuAI } from "@/contexts/KinuAIContext";
 import { describeTravelers } from "@/lib/destinationPicker";
 import { VISOES } from "@/lib/visoes";
+import { renderInlineMd } from "@/lib/inlineMd";
 import { importCardLines, type ImportAgentParams } from "@/lib/importAgent";
 
 /* larga: modo assistente — a bolha com painel usa a largura toda. */
@@ -71,7 +72,7 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
         )}
 
         <p className="text-sm whitespace-pre-wrap leading-relaxed">
-          {message.content}
+          {isUser ? message.content : renderInlineMd(message.content)}
         </p>
 
         {!isUser && message.painel?.params?.tripId && (() => {

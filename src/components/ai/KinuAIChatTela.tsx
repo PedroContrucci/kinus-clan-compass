@@ -8,6 +8,8 @@ import { KinuQuickActions } from "./KinuQuickActions";
 import { KinuEmergencyActions } from "./KinuEmergencyActions";
 import { KinuTypingIndicator } from "./KinuTypingIndicator";
 import { SugestoesVazio } from "./SugestoesVazio";
+import { listTrips } from "@/lib/tripStore";
+import { saudacaoEmViagem } from "@/lib/visoes";
 import { abrirFeedback, gravarModo } from "@/lib/modoApp";
 
 export function KinuAIChatTela() {
@@ -38,9 +40,9 @@ export function KinuAIChatTela() {
   };
   const paraClassico = () => { gravarModo("classico"); setIsOpen(false); navigate("/inicio"); };
 
-  const boasVindas = tripContext?.destination
+  const boasVindas = saudacaoEmViagem(listTrips(), new Date()) ?? (tripContext?.destination
     ? `E aí! 👋 Vi que você tá planejando ir pra ${tripContext.destination}. Posso te ajudar com dicas, economizar grana, ou qualquer dúvida sobre a viagem!`
-    : "E aí! 👋 Sou o KINU, seu irmão de viagem. Me conta: pra onde você tá indo? Posso te ajudar com dicas, emergências, ou qualquer coisa que precisar!";
+    : "E aí! 👋 Sou o KINU, seu irmão de viagem. Me conta: pra onde você tá indo? Posso te ajudar com dicas, emergências, ou qualquer coisa que precisar!");
 
   return (
     <div data-testid="assistente-tela" className="fixed inset-x-0 top-0 h-[100dvh] z-40 flex flex-col bg-[#1E293B]">

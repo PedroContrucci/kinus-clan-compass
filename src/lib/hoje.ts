@@ -51,6 +51,14 @@ export function destaqueDoDia(itens: ItemHoje[], agora: Date): { id: string; rot
   return null;
 }
 
+/** "1.5h" → "1h30", "0.5h" → "30 min", "2h" → "2h"; ilegível volta como veio. */
+export function duracaoLegivel(d: unknown): string {
+  const m = durationMinutesOf(d);
+  if (m <= 0) return String(d ?? '');
+  if (m < 60) return `${m} min`;
+  return m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+}
+
 /** Mesmos casos em que o ActivityDetailDrawer (:102) oculta o mapa; mesma URL (:328). */
 export function mapaUrl(name: string, cidade: string): string | null {
   const clean = (name || '').replace(/^(Jantar|Almoço|Café|Café da manhã):\s*/i, '').replace(/\s*\(.*?\)/g, '').trim();

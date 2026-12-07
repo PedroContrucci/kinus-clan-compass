@@ -72,6 +72,14 @@ export const VISOES = { hoje: visaoHoje, voo: visaoVoo } as const;
 /** Guarda do chip "Meu dia de hoje": hoje cai dentro da viagem. */
 export function hojeCaiNaViagem(trip: any, agora: Date): boolean { return diaDeHoje(trip, agora) !== null; } // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/** Saudação do modo assistente com exatamente uma viagem em curso hoje (dados da máquina); senão null. */
+export function saudacaoEmViagem(trips: any[], agora: Date): string | null { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const t = viagemDosAtalhos({}, trips, agora);
+  const h = t ? diaDeHoje(t, agora) : null;
+  if (!t || !h) return null;
+  return `Você está em viagem: ${String(t.destination ?? '')}, dia ${h.n} de ${h.m}. Toque num atalho ou pergunte.`;
+}
+
 /**
  * Viagem sobre a qual os atalhos agem: a aberta na tela, senão a escolhida na conversa; sem nenhuma das duas
  * (aba Início), a ÚNICA viagem em curso hoje — mesma regra de "ativa" que a linha "Hoje" do Início usa.

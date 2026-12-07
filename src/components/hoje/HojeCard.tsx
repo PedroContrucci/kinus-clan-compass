@@ -1,6 +1,6 @@
 // M35/M35b — linha "Hoje" do Início (recolhida por padrão), dentro do cartão da viagem. Próprio: não importa Viagens nem RoteiroDia.
 import { useEffect, useState } from 'react';
-import { destaqueDoDia, diaDeHoje, linhaHoje, mapaUrl } from '@/lib/hoje';
+import { duracaoLegivel, destaqueDoDia, diaDeHoje, linhaHoje, mapaUrl } from '@/lib/hoje';
 import { setItemDone, type StoredTrip } from '@/lib/tripStore';
 
 interface Props { trip: StoredTrip; onOpen: () => void; agora?: Date; /** Dentro de uma bolha do chat: já aberto, sem a linha-botão e sem a borda de cima. */ embutido?: boolean }
@@ -61,7 +61,7 @@ export const HojeCard = ({ trip, onOpen, agora, embutido = false }: Props) => {
                 <span className="block line-clamp-2 break-words">
                   <span className="text-muted-foreground tabular-nums">{it.time}</span>
                   {' · '}<span className="text-foreground">{it.name}</span>
-                  {it.duration ? <span className="text-muted-foreground"> · {it.duration}</span> : null}
+                  {it.duration ? <span className="text-muted-foreground"> · {duracaoLegivel(it.duration)}</span> : null}
                 </span>
               </span>
               {url && (
