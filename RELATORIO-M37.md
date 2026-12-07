@@ -39,3 +39,9 @@ Taxa de falso positivo em tráfego real (as 12 são sintéticas, só 2 reais); e
 
 ## /cost
 Não consegui ler o `/cost` por dentro da sessão; não estimo valor. Rode `/cost` aí para o número oficial.
+
+## Adendo — push do commit docs (saída literal)
+```
+To https://github.com/PedroContrucci/kinus-clan-compass
+   988a89e..8645531  main -> main
+```
