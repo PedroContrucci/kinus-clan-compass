@@ -152,6 +152,30 @@ export function recordRequest(req: Request, fn: string, who: ShadowVerdict | nul
   }
 }
 
+/**
+ * M37 — conta o veredicto da guarda de nomes. Fire-and-forget como recordRequest.
+ *
+ * Chave CONSTANTE por veredicto (`guard:<outcome>`): nada de IP, usuário ou texto.
+ * ATENÇÃO: `shadow_outcome_bucket` (SQL) colapsa outcome fora da allowlist em
+ * 'other', então `shadow_daily` NÃO distingue clean/flagged/... — o número por
+ * veredicto está em `rate_limits` (fn='kinu-ai-guard', bucket_key='guard:<outcome>',
+ * hits por hora, retenção 7 dias).
+ */
+export function recordGuard(outcome: "clean" | "flagged" | "flagged_multi" | "error"): void {
+  try {
+    const label = safeLabel(outcome, "unknown");
+    const pending = postRpc("kinu-ai-guard", label, `guard:${label}`).catch((err) => {
+      console.error("[m37] recordGuard falhou:", err instanceof Error ? err.message : String(err));
+    });
+    const rt = (globalThis as {
+      EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void };
+    }).EdgeRuntime;
+    if (rt && typeof rt.waitUntil === "function") rt.waitUntil(pending);
+  } catch (err) {
+    console.error("[m37] recordGuard quebrou:", err instanceof Error ? err.message : String(err));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Arco 5.f — a sombra vira porta. Mesma chave, mesmo RPC; a diferença é que
 // AGORA o retorno (`hits` da hora corrente) é lido e comparado com um teto.

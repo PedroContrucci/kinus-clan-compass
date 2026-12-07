@@ -48,7 +48,7 @@ describe('index.ts (texto)', () => {
     expect(src).not.toContain('diga se já passou');
   });
   it('integridade: reforço dentro da regra de veracidade, que não saiu do lugar', () => {
-    const ref = 'Vale para QUALQUER lugar específico (aeroporto, estação, hotel, bairro, loja): só cite nome próprio que esteja no catálogo, no <trip_context> ou em resultado de ferramenta; e não afirme o que existe lá, o que servem, se é bom ou se está aberto sem uma dessas fontes. Sem fonte, diga que não tem essa informação. Quebrar esta regra destrói a confiança no produto.';
+    const ref = 'Vale para QUALQUER lugar específico (aeroporto, estação, hotel, bairro, loja): só cite nome próprio que esteja no catálogo, no <trip_context> ou em resultado de ferramenta; e não afirme o que existe lá, o que servem, se é bom ou se está aberto sem uma dessas fontes. Sem fonte, diga que não tem essa informação. Dizer que não tem a informação e, em seguida, dar a informação de memória (\'mas te dou dicas práticas\') também quebra esta regra. Quebrar esta regra destrói a confiança no produto.';
     expect(src).toContain(ref);
     const v = src.indexOf('REGRA ABSOLUTA DE VERACIDADE'); const r = src.indexOf(ref);
     expect(v).toBeGreaterThan(0); expect(r).toBeGreaterThan(v); expect(r - v).toBeLessThan(2000);

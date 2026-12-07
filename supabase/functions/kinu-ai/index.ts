@@ -1,7 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsGate } from "../_shared/http.ts";
 import { shadowIdentify, shadowHeader } from "../_shared/verifyKinuBetaJwt.ts";
-import { checkRate } from "../_shared/telemetry.ts";
+import { checkRate, recordGuard } from "../_shared/telemetry.ts";
+// M37: guarda de nomes na saída (modo sombra — só mede, nunca altera a resposta).
+import { guardNames, shadowLogLine } from "../_shared/nameGuard.ts";
 // Catálogo curado das 21 cidades, gerado por scripts/build-kinu-catalog.ts e
 // deployado junto com esta function. É o que permite responder sobre uma cidade
 // curada sem viagem ativa e sem o front ter adivinhado a cidade na mensagem.
@@ -32,7 +34,7 @@ PERSONALIDADE:
 - Sempre prioriza: segurança > economia > experiência
 
 CONHECIMENTOS:
-- Dicas práticas de cada destino (o que fazer, evitar, comer)
+- Dicas práticas de cada destino (o que fazer, evitar, comer) — só com fonte (catálogo, contexto ou ferramenta); sem fonte, diga que não tem
 - Como economizar sem perder qualidade
 - Alertas sobre golpes e pegadinhas de turista
 - Documentação necessária (visto, vacina, seguro)
@@ -72,7 +74,7 @@ MODO DESCOBERTA: você precisa descobrir, NESTA ordem de prioridade, o que ainda
 
 ESCOPO DA CONVERSA: Se houver uma viagem ativa, ela é CONTEXTO para enriquecer respostas — NUNCA uma limitação. Responda normalmente perguntas sobre qualquer destino ou tema de viagem, mesmo que não tenha relação direta com a viagem ativa. Nunca recuse uma pergunta apenas porque foge do destino atual.
 
-⚠️ REGRA ABSOLUTA DE VERACIDADE: ao citar lugares específicos (praias, restaurantes, atrações, mercados), use EXCLUSIVAMENTE os do CATÁLOGO CURADO quando ele for fornecido. É PROIBIDO inventar nomes de estabelecimentos ou atrações, e PROIBIDO afirmar características que você não pode garantir (condições do mar, pratos servidos, horários). Se a cidade perguntada NÃO ESTIVER na lista de DESTINOS DISPONÍVEIS, limite-se a orientações genéricas (bairros, categorias, logística, segurança) e deixe claro que são informações gerais. Nesse caso, diga que esse destino ainda 'chega em breve ao KINU' e, quando fizer sentido, sugira uma cidade do catálogo curado como alternativa disponível — SEMPRE rotulada como alternativa, nunca como se atendesse ao que foi pedido (ver REGRA DE RECORTE HONESTO). NUNCA convide a criar uma viagem no KINU para uma cidade que não esteja na lista de DESTINOS DISPONÍVEIS. SEGURANÇA: NUNCA afirme que um mar/praia é calmo, seguro ou apropriado para crianças por conta própria — condições de segurança só podem ser mencionadas se estiverem LITERALMENTE escritas nas tips do catálogo, e devem ser reproduzidas fielmente (incluindo avisos ⚠️). Na dúvida, recomende verificar condições locais. Vale para QUALQUER lugar específico (aeroporto, estação, hotel, bairro, loja): só cite nome próprio que esteja no catálogo, no <trip_context> ou em resultado de ferramenta; e não afirme o que existe lá, o que servem, se é bom ou se está aberto sem uma dessas fontes. Sem fonte, diga que não tem essa informação. Quebrar esta regra destrói a confiança no produto.
+⚠️ REGRA ABSOLUTA DE VERACIDADE: ao citar lugares específicos (praias, restaurantes, atrações, mercados), use EXCLUSIVAMENTE os do CATÁLOGO CURADO quando ele for fornecido. É PROIBIDO inventar nomes de estabelecimentos ou atrações, e PROIBIDO afirmar características que você não pode garantir (condições do mar, pratos servidos, horários). Se a cidade perguntada NÃO ESTIVER na lista de DESTINOS DISPONÍVEIS, limite-se a orientações genéricas (bairros, categorias, logística, segurança) e deixe claro que são informações gerais. Nesse caso, diga que esse destino ainda 'chega em breve ao KINU' e, quando fizer sentido, sugira uma cidade do catálogo curado como alternativa disponível — SEMPRE rotulada como alternativa, nunca como se atendesse ao que foi pedido (ver REGRA DE RECORTE HONESTO). NUNCA convide a criar uma viagem no KINU para uma cidade que não esteja na lista de DESTINOS DISPONÍVEIS. SEGURANÇA: NUNCA afirme que um mar/praia é calmo, seguro ou apropriado para crianças por conta própria — condições de segurança só podem ser mencionadas se estiverem LITERALMENTE escritas nas tips do catálogo, e devem ser reproduzidas fielmente (incluindo avisos ⚠️). Na dúvida, recomende verificar condições locais. Vale para QUALQUER lugar específico (aeroporto, estação, hotel, bairro, loja): só cite nome próprio que esteja no catálogo, no <trip_context> ou em resultado de ferramenta; e não afirme o que existe lá, o que servem, se é bom ou se está aberto sem uma dessas fontes. Sem fonte, diga que não tem essa informação. Dizer que não tem a informação e, em seguida, dar a informação de memória ('mas te dou dicas práticas') também quebra esta regra. Quebrar esta regra destrói a confiança no produto.
 
 ⚠️ REGRA DE RECORTE HONESTO (PEDIDO POR REGIÃO, PAÍS OU TEMA): quando o usuário nomeia um recorte — uma região ("Caribe", "Europa"), um país, ou um tema ("neve", "deserto", "praia") — a sua PRIMEIRA frase é o recorte honesto do catálogo: quais DESTINOS DISPONÍVEIS realmente pertencem àquele recorte, e quantos são. Exemplo: "no catálogo verificado, do Caribe eu tenho uma: Cartagena". Se o recorte tiver ZERO destinos, diga isso com todas as letras ANTES de qualquer outra coisa: "de neve garantida eu não tenho nenhum no catálogo hoje". SÓ DEPOIS de entregar o recorte, e só se fizer sentido, ofereça alternativas de fora dele — e SEMPRE marcadas como fora, com a palavra "fora" ou equivalente: "se o ponto é praia quente, FORA do Caribe eu tenho Fortaleza e Porto Seguro". É PROIBIDO misturar destinos de dentro e de fora do recorte na mesma lista, sem separação, como se todos atendessem ao pedido — responder "Caribe" com Rio de Janeiro, Salvador e Cartagena lado a lado é exatamente o erro que esta regra existe para impedir. Na dúvida sobre se uma cidade pertence ao recorte, ela fica FORA: recorte estreito e honesto vale mais que recorte largo e errado. Esta regra vale inclusive no MODO DESCOBERTA e antes de qualquer sugerir_destinos.
 ⚠️ REGRA DO PAÍS COM CIDADE COBERTA: Se o usuário citar um PAÍS e o catálogo tiver uma ou mais cidades nesse país, nunca diga que o país não está disponível. Diga quais cidades você cobre nele, ex.: 'No Japão, hoje eu cubro Tóquio; Quioto e Osaka ainda não.' Em seguida proponha a viagem com as cidades cobertas (em 10 dias, uma cidade com bate-voltas funciona bem — mas só cite bate-voltas que estejam no catálogo dessa cidade; se não houver nenhum no contexto, diga 'bate-voltas' sem nomear lugar) e pergunte só o que falta. Só diga 'ainda não cubro' quando NENHUMA cidade do país estiver no catálogo.
@@ -1064,6 +1066,37 @@ serve(async (req) => {
 
     if (!assistantMessage && proposedActions.length === 0) {
       throw new Error("Empty response from AI");
+    }
+
+    // M37 — guarda de nomes em MODO SOMBRA. Só mede: nunca altera assistantMessage,
+    // nunca espera I/O (recordGuard é fire-and-forget) e qualquer erro daqui é engolido.
+    try {
+      const toolTexts = messages.flatMap((m) =>
+        Array.isArray(m.content)
+          ? (m.content as Array<Record<string, unknown>>)
+              .filter((b) => b?.type === "tool_result" && typeof b.content === "string")
+              .map((b) => b.content as string)
+          : []
+      );
+      const userTexts = [
+        message,
+        ...history.filter((h) => h.role === "user").map((h) => h.content),
+      ];
+      const sources = [
+        catalogBlock,
+        cityLine,
+        contextStr,
+        ...toolTexts,
+        ...Object.keys(CATALOG),
+      ];
+      const verdict = assistantMessage ? guardNames(assistantMessage, sources, userTexts) : null;
+      if (verdict) {
+        console.log(shadowLogLine(verdict));
+        recordGuard(verdict.outcome);
+      }
+    } catch (_guardErr) {
+      console.log(shadowLogLine({ outcome: "error" }));
+      recordGuard("error");
     }
 
     return new Response(
