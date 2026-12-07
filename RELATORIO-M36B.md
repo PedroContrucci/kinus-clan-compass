@@ -33,3 +33,9 @@ tsc limpo · vitest 109 arquivos / 1069 passed, 0 failed · build ok · `deno ch
 To https://github.com/PedroContrucci/kinus-clan-compass
    063ad7f..cd38156  main -> main
 ```
+
+## Adendo — push do RELATORIO-M36B
+```
+To https://github.com/PedroContrucci/kinus-clan-compass
+   cd38156..f4feafb  main -> main
+```
