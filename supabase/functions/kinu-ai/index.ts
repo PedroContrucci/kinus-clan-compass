@@ -976,15 +976,27 @@ serve(async (req) => {
     const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     const dateLine = `DATA DE HOJE: ${fmt.format(now)} (${iso}). O ano atual é ${iso.slice(0,4)}. Use esta data como única referência de "hoje" para a regra 15 — datas sem ano são sempre a PRÓXIMA ocorrência futura a partir de hoje.`;
 
-    let systemPrompt = dateLine + "\n\n" + KINU_SYSTEM_PROMPT.replace("{{DESTINOS_DISPONIVEIS_LINE}}", cityLine) + ACCOUNT_RULES + catalogBlock + itineraryBlock;
+    // M38 — cache de prompt. O prompt vai em dois blocos: o FIXO (data do dia, regras, lista
+    // de destinos — igual para todo mundo) e o VARIÁVEL (catálogo da cidade, roteiro, emergência).
+    // A ordem do texto é a mesma de antes; `systemPrompt` (texto único) fica para o plano B.
+    const systemStatic = dateLine + "\n\n" + KINU_SYSTEM_PROMPT.replace("{{DESTINOS_DISPONIVEIS_LINE}}", cityLine) + ACCOUNT_RULES;
+    let systemDynamic = catalogBlock + itineraryBlock;
     if (isEmergency) {
-      systemPrompt += `\n\nMODO EMERGÊNCIA ATIVADO:
+      systemDynamic += `\n\nMODO EMERGÊNCIA ATIVADO:
 - Seja calmo, direto e prático
 - Foque em ações imediatas
 - Forneça números de emergência se souber
 - Pergunte o que aconteceu para ajudar da melhor forma
 - Comece com: "Calma, estou aqui pra ajudar."`;
     }
+    const systemPrompt = systemStatic + systemDynamic;
+    const systemBlocks: Array<Record<string, unknown>> = [
+      { type: "text", text: systemStatic, cache_control: { type: "ephemeral" } },
+    ];
+    if (systemDynamic.trim().length > 0) {
+      systemBlocks.push({ type: "text", text: systemDynamic.trim(), cache_control: { type: "ephemeral" } });
+    }
+    let cacheOn = true;
 
     // Build messages array with history — user content isolated in structured block
     const userContent = `${gate.block}${contextStr}<user_message>\n${message}\n</user_message>`;
@@ -1000,7 +1012,7 @@ serve(async (req) => {
     // Tool loop: server-resolved tools (consultar_lugares) are executed here and
     // fed back to the model; client-resolved tools are returned as proposedActions.
     for (let turn = 0; turn < 3; turn++) {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
+      const callModel = (useCache: boolean) => fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1010,11 +1022,18 @@ serve(async (req) => {
         body: JSON.stringify({
           model: "claude-sonnet-4-6",
           max_tokens: 2048,
-          system: systemPrompt,
+          system: useCache ? systemBlocks : systemPrompt,
           tools: KINU_TOOLS,
           messages: messages,
         }),
       });
+      let response = await callModel(cacheOn);
+      if (!response.ok && response.status === 400 && cacheOn) {
+        // Plano B: se a API recusar o formato com cache, a conversa não cai — repete sem cache.
+        console.error("[m38-cache] 400 com cache; repetindo sem cache");
+        cacheOn = false;
+        response = await callModel(false);
+      }
 
       if (!response.ok) {
         console.error("AI API error:", response.status);
@@ -1034,6 +1053,10 @@ serve(async (req) => {
 
       data = await response.json();
       blocks = Array.isArray(data.content) ? data.content : [];
+      {
+        const u = (data?.usage ?? {}) as Record<string, unknown>;
+        console.log(`[m38-cache] on=${cacheOn} turn=${turn} in=${u.input_tokens ?? "?"} write=${u.cache_creation_input_tokens ?? 0} read=${u.cache_read_input_tokens ?? 0} out=${u.output_tokens ?? "?"}`);
+      }
 
       const serverCalls = blocks.filter(
         (b) => b.type === "tool_use" && typeof b.name === "string" && SERVER_RESOLVED_TOOLS.has(b.name as string)
