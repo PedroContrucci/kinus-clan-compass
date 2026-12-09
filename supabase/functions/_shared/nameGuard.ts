@@ -1,5 +1,5 @@
 // supabase/functions/_shared/nameGuard.ts
-// M37/M37b — guarda de nomes próprios na saída do kinu-ai. MARCA, nunca troca a resposta.
+// M37/M37b/M37c — guarda de nomes próprios na saída do kinu-ai. MARCA, nunca troca a resposta.
 // Extrai candidatos a nome próprio do texto do MODELO e confere contra as fontes
 // que o modelo tinha (catálogo, <trip_context>, <account_context>, resultado de
 // ferramenta, mensagens do usuário). Não chama modelo, não altera resposta, não lança.
@@ -37,7 +37,7 @@ const COMMON = new Set([
   "perto", "longe", "cedo", "tarde", "noite", "manha", "almoco", "jantar", "cafe",
 ]);
 // Siglas curtas em caixa-alta que NÃO são lugar. Caixa-alta de 5+ letras (CONFIRMADO, PENDENTE) é ignorada por regra.
-const CAPS_OK = new Set(["KINU", "EUA", "OK", "NAO", "DIA", "SEM", "SIM", "USD", "BRL", "EUR", "GPS", "PIX", "UTC", "VISA", "TUDO", "PDF", "SMS", "WIFI", "ATM"]);
+const CAPS_OK = new Set(["KINU", "EUA", "OK", "NAO", "DIA", "SEM", "SIM", "USD", "BRL", "EUR", "GPS", "PIX", "UTC", "VISA", "TUDO", "PDF", "SMS", "WIFI", "ATM", "IATA"]);
 
 export function normName(s: string): string {
   return String(s)
@@ -57,7 +57,7 @@ export function keyOf(s: string): string {
 function isSentenceStart(raw: string): boolean {
   // início do texto, depois de . ! ? : … ou quebra de linha; aceita marcador de lista,
   // negrito, aspas e emoji entre o fim da frase anterior e a palavra.
-  return /(^|[.!?…:]\s+|\n\s*)(?:[*_"“(]|\p{Extended_Pictographic}|️|\s)*(?:(?:[-•]|\d+[.)])\s*)?(?:[*_"“(]|\p{Extended_Pictographic}|️|\s)*$/u.test(raw);
+  return /(^|[.!?…:]\s+|\n\s*)(?:[*_"“(]|\p{Extended_Pictographic}|️|\u200D|[0-9#*]\uFE0F?\u20E3|\s)*(?:(?:[-•]|\d+[.)])\s*)?(?:[*_"“(]|\p{Extended_Pictographic}|️|\u200D|[0-9#*]\uFE0F?\u20E3|\s)*$/u.test(raw);
 }
 
 // M37b (b): utilidades e serviços públicos. O candidato só passa se TODOS os tokens
@@ -66,6 +66,8 @@ const UTIL_TOKENS = new Set([
   "google", "maps", "uber", "99", "waze", "whatsapp", "samu", "bombeiros", "corpo", "upa", "policia", "militar", "civil",
   "defesa", "consulado", "embaixada", "delegacia", "pronto", "socorro", "federal", "cvv",
 ]);
+// M37c: palavra genérica na frente de um nome das fontes ("Aeroporto de Lisboa").
+const GENERIC_HEAD = new Set(["aeroporto", "centro", "cidade", "regiao"]);
 // M37b (d): siglas que não são lugar.
 const NOISE = new Set(["fps", "uv", "spf", "iof", "cpf", "sus", "rg"]);
 // M37b (e): separadores que colam candidatos ("Rio → São Paulo", "LATAM, Gol", "Galeão (GIG)").
@@ -76,17 +78,32 @@ const SEP = /\s*(?:→|->|–|—|,|;|\/|\(|\))\s*/;
  * A regra (c) roda ANTES de partir: 2+ palavras sem maiúscula depois da primeira
  * ("Roupas leves", "Trajes de banho") não é nome.
  */
+// M37c: palavra minúscula que não é artigo, preposição nem conector.
+function isPlainWord(t: string): boolean {
+  const n = normName(t);
+  return /^\p{Ll}/u.test(t) && !!n && !STOP.has(n) && !CONNECTORS.has(n);
+}
+// Regra (c): 2+ palavras e nenhuma maiúscula depois da primeira.
+function noUpperAfterFirst(toks: string[]): boolean {
+  return toks.length > 1 &&
+    !toks.slice(1).some((t) => /^\p{Lu}/u.test(t) && !NOISE.has(normName(t)) && !CONNECTORS.has(normName(t)));
+}
+
 export function refineCandidates(cands: string[]): string[] {
   const out: string[] = [];
   for (const c of cands) {
     const toks = c.trim().split(/\s+/);
-    if (
-      toks.length > 1 &&
-      !toks.slice(1).some((t) => /^\p{Lu}/u.test(t) && !NOISE.has(normName(t)) && !CONNECTORS.has(normName(t)))
-    ) continue;
+    if (noUpperAfterFirst(toks)) continue;
+    // M37c: frase em negrito não é nome — 2+ palavras minúsculas comuns depois da primeira
+    // ("Seguradoras mais usadas por brasileiros na Europa", "Manaus ainda não está no catálogo curado do KINU").
+    if (toks.slice(1).filter(isPlainWord).length >= 2) continue;
     for (const part of c.split(SEP)) {
       const p = part.trim();
       if (p.length < 2 || NOISE.has(normName(p))) continue;
+      // M37c: pedaço que começa em minúscula ("código IATA: LIS") não é nome; a regra (c)
+      // vale de novo para cada pedaço ("Ônibus executivo (Executivo Aeroporto)").
+      if (!/^[\p{Lu}\d]/u.test(p)) continue;
+      if (noUpperAfterFirst(p.split(/\s+/))) continue;
       out.push(p);
     }
   }
@@ -151,7 +168,10 @@ export function guardNames(reply: string, sources: string[], userTexts: string[]
       if (!k) return true;
       if (k.split(" ").every((t) => COMMON.has(t))) return true;
       if (k.split(" ").every((t) => UTIL_TOKENS.has(t))) return true;
-      return hay.includes(" " + k + " ");
+      if (hay.includes(" " + k + " ")) return true;
+      // M37c: "Aeroporto de Lisboa", "Centro de Salvador" — palavra genérica + nome que está nas fontes.
+      const ks = k.split(" ");
+      return ks.length > 1 && GENERIC_HEAD.has(ks[0]) && hay.includes(" " + ks.slice(1).join(" ") + " ");
     };
     if (ok(cand)) continue;
     // "Fortaleza e Porto Seguro": se o conjunto não é um nome, confere cada lado.
@@ -165,7 +185,7 @@ export function guardNames(reply: string, sources: string[], userTexts: string[]
 
 /** Até 5 nomes de ≤40 caracteres — o que vai ao log e ao JSON da function. */
 export function namesForOutput(flagged: string[]): string[] {
-  return flagged.slice(0, 5).map((c) => c.slice(0, 40));
+  return flagged.slice(0, 5).map((c) => c.slice(0, 40).trim());
 }
 
 /** Linha de log: sem lista em clean/error; marked traz n e ≤5 candidatos de ≤40 chars. */
