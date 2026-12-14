@@ -1,0 +1,24 @@
+Tenho um roteiro pronto de Lisboa. Crie uma viagem com ele, mantendo os dias e os lugares.
+
+Viagem: Lisboa, de 11 a 14 de janeiro de 2027. 2 adultos e 2 crianças (8 e 12 anos), saindo de São Paulo. Orçamento total: R$ 25.000.
+
+Dia 1 (11/01) – chegada
+14h20 Baixa e Praça do Comércio
+Às 17h, Castelo de São Jorge
+Jantar 19h40 no Chapitô à Mesa
+
+Dia 2 (12/01)
+Às 9 da manhã: Oceanário de Lisboa
+Almoço às 12h40 no Senhor Peixe
+15h20: Pavilhão do Conhecimento
+Jantar na Cervejaria Ramiro, 21h
+
+Dia 3 (13/01)
+Manhã (9h40): Mosteiro dos Jerónimos
+11h50 Pastéis de Belém
+13h10 almoço no O Frade dos Mares
+Torre de Belém das 16h20 às 17h30
+20h40 – jantar com fado no Clube de Fado
+
+Dia 4 (14/01) – volta
+8h50 Museu Calouste Gulbenkian

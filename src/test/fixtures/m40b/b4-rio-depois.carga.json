@@ -1,0 +1,134 @@
+{
+ "destino": "Rio de Janeiro",
+ "data_ida": "2027-01-18",
+ "data_volta": "2027-01-21",
+ "viajantes": 4,
+ "adultos": 2,
+ "criancas_idades": [
+  8,
+  12
+ ],
+ "origem": "São Paulo",
+ "orcamento_total": 12000,
+ "dias": [
+  {
+   "dia": 1,
+   "itens": [
+    {
+     "nome": "Polis Sucos",
+     "tipo": "refeicao",
+     "hora": "13:10",
+     "periodo": "almoco"
+    },
+    {
+     "nome": "Praia de Copacabana",
+     "tipo": "passeio",
+     "hora": "15:20",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Pedra do Arpoador ao pôr do sol",
+     "tipo": "passeio",
+     "hora": "17:40",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Garota de Ipanema",
+     "tipo": "refeicao",
+     "hora": "20:10",
+     "periodo": "jantar",
+     "alternativas": [
+      "Bar Lagoa"
+     ]
+    }
+   ]
+  },
+  {
+   "dia": 2,
+   "itens": [
+    {
+     "nome": "Cristo Redentor (Corcovado)",
+     "tipo": "passeio",
+     "hora": "09:20",
+     "periodo": "manha"
+    },
+    {
+     "nome": "Bibi Sucos",
+     "tipo": "refeicao",
+     "hora": "13:10",
+     "periodo": "almoco"
+    },
+    {
+     "nome": "Pão de Açúcar (bondinho)",
+     "tipo": "passeio",
+     "hora": "15:40",
+     "periodo": "tarde",
+     "alternativas": [
+      "Parque Lage"
+     ]
+    },
+    {
+     "nome": "Aconchego Carioca",
+     "tipo": "refeicao",
+     "hora": "20:20",
+     "periodo": "jantar",
+     "alternativas": [
+      "Bráz Pizzaria"
+     ]
+    }
+   ]
+  },
+  {
+   "dia": 3,
+   "itens": [
+    {
+     "nome": "Praia de Ipanema (Posto 9)",
+     "tipo": "passeio",
+     "hora": "10:10",
+     "periodo": "manha",
+     "alternativas": [
+      "AquaRio"
+     ]
+    },
+    {
+     "nome": "Braseiro da Gávea",
+     "tipo": "refeicao",
+     "hora": "13:20",
+     "periodo": "almoco"
+    },
+    {
+     "nome": "Lagoa Rodrigo de Freitas (pedalinho e quiosques)",
+     "tipo": "passeio",
+     "hora": "15:50",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Ferro e Farinha",
+     "tipo": "refeicao",
+     "hora": "20:30",
+     "periodo": "jantar",
+     "alternativas": [
+      "Capricciosa"
+     ]
+    }
+   ]
+  },
+  {
+   "dia": 4,
+   "itens": [
+    {
+     "nome": "Museu do Amanhã",
+     "tipo": "passeio",
+     "hora": "08:40",
+     "periodo": "manha"
+    }
+   ],
+   "opcoes": [
+    {
+     "nome": "MAR — Museu de Arte do Rio",
+     "periodo": "manha"
+    }
+   ]
+  }
+ ]
+}

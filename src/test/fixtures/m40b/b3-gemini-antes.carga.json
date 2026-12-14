@@ -1,0 +1,123 @@
+{
+ "destino": "Lisboa",
+ "data_ida": "2027-01-11",
+ "data_volta": "2027-01-15",
+ "viajantes": 4,
+ "adultos": 2,
+ "criancas_idades": [
+  8,
+  12
+ ],
+ "origem": "São Paulo",
+ "orcamento_total": 25000,
+ "dias": [
+  {
+   "dia": 1,
+   "itens": [
+    {
+     "nome": "Honorato",
+     "tipo": "refeicao",
+     "hora": "12:30",
+     "periodo": "almoco"
+    },
+    {
+     "nome": "Baixa, Chiado e Praça do Comércio",
+     "tipo": "passeio",
+     "hora": "14:30",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Time Out Market (Mercado da Ribeira)",
+     "tipo": "refeicao",
+     "hora": "19:00",
+     "periodo": "jantar"
+    }
+   ]
+  },
+  {
+   "dia": 2,
+   "itens": [
+    {
+     "nome": "Pavilhão do Conhecimento",
+     "tipo": "passeio",
+     "hora": "10:00",
+     "periodo": "manha"
+    },
+    {
+     "nome": "Oceanário de Lisboa",
+     "tipo": "passeio",
+     "hora": "14:30",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Cervejaria Ramiro",
+     "tipo": "refeicao",
+     "hora": "19:30",
+     "periodo": "jantar"
+    }
+   ]
+  },
+  {
+   "dia": 3,
+   "itens": [
+    {
+     "nome": "Mosteiro dos Jerónimos",
+     "tipo": "passeio",
+     "hora": "09:30",
+     "periodo": "manha"
+    },
+    {
+     "nome": "Pastéis de Belém",
+     "tipo": "refeicao",
+     "hora": "12:15",
+     "periodo": "almoco"
+    },
+    {
+     "nome": "Torre de Belém",
+     "tipo": "passeio",
+     "hora": "14:00",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Solar dos Nunes",
+     "tipo": "refeicao",
+     "hora": "19:30",
+     "periodo": "jantar"
+    }
+   ]
+  },
+  {
+   "dia": 4,
+   "itens": [
+    {
+     "nome": "Jardim Zoológico de Lisboa",
+     "tipo": "passeio",
+     "hora": "10:00",
+     "periodo": "manha"
+    },
+    {
+     "nome": "Castelo de São Jorge",
+     "tipo": "passeio",
+     "hora": "15:00",
+     "periodo": "tarde"
+    },
+    {
+     "nome": "Honorato",
+     "tipo": "refeicao",
+     "hora": "19:30",
+     "periodo": "jantar"
+    }
+   ]
+  },
+  {
+   "dia": 5,
+   "itens": [
+    {
+     "nome": "Pastéis de Belém",
+     "tipo": "outro",
+     "periodo": "cafe_da_manha"
+    }
+   ]
+  }
+ ]
+}

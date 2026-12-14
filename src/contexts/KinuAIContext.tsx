@@ -13,6 +13,7 @@ import { buildDraftTrip } from "@/lib/createTrip";
 import { addTrip, getTrip, listTrips, type StoredTrip } from "@/lib/tripStore";
 import { finishFlowTrip, kinuDidLines } from "@/lib/onboardingFlow";
 import { buildAgentImport, type ImportAgentParams } from "@/lib/importAgent";
+import { textoDoUsuario } from "@/lib/importOrigem";
 import { agentCity, nearestCatalogCities, planFromAgent } from "@/lib/destinationPicker";
 import { readCachedPrefs } from "@/lib/onboarding";
 import { razaoLines, razaoTotals } from "@/lib/razaoLines";
@@ -500,11 +501,16 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
       const visaoPedida: VisaoId | undefined = acaoPainel?.params.visao;
       const pedidoPainel: PedidoPainel = { dia: acaoPainel?.params?.dia, quando: acaoPainel?.params?.quando };
       const rawActions = rawAll.filter((a) => !(a && a.type === 'mostrar_painel'));
+      // M40b-1: a importação leva junto o que o USUÁRIO escreveu nesta conversa (trava de origem).
+      // Fica só no estado da tela: o histórico enviado ao modelo é role+content, sem params.
+      const textoOrigem = textoDoUsuario(messages, content);
       const proposedActions: ProposedAction[] = rawActions
         .filter((a) => a && typeof a.type === 'string')
         .map((a) => ({
           type: a.type as ProposedActionType,
-          params: (a.params && typeof a.params === 'object') ? a.params : {},
+          params: (a.params && typeof a.params === 'object')
+            ? (a.type === 'importar_roteiro' ? { ...a.params, texto_origem: textoOrigem } : a.params)
+            : {},
           status: 'pending' as const,
         }));
 

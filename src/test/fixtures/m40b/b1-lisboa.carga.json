@@ -1,0 +1,100 @@
+{
+ "destino": "Lisboa",
+ "data_ida": "2027-01-11",
+ "data_volta": "2027-01-14",
+ "viajantes": 4,
+ "adultos": 2,
+ "criancas_idades": [
+  8,
+  12
+ ],
+ "origem": "São Paulo",
+ "orcamento_total": 25000,
+ "dias": [
+  {
+   "dia": 1,
+   "itens": [
+    {
+     "nome": "Baixa e Praça do Comércio",
+     "tipo": "passeio",
+     "hora": "14:20"
+    },
+    {
+     "nome": "Castelo de São Jorge",
+     "tipo": "passeio",
+     "hora": "17:10"
+    },
+    {
+     "nome": "Chapitô à Mesa",
+     "tipo": "refeicao",
+     "hora": "19:40"
+    }
+   ]
+  },
+  {
+   "dia": 2,
+   "itens": [
+    {
+     "nome": "Oceanário de Lisboa",
+     "tipo": "passeio",
+     "hora": "09:10"
+    },
+    {
+     "nome": "Senhor Peixe",
+     "tipo": "refeicao",
+     "hora": "12:40"
+    },
+    {
+     "nome": "Pavilhão do Conhecimento",
+     "tipo": "passeio",
+     "hora": "15:20"
+    },
+    {
+     "nome": "Cervejaria Ramiro",
+     "tipo": "refeicao",
+     "hora": "20:10"
+    }
+   ]
+  },
+  {
+   "dia": 3,
+   "itens": [
+    {
+     "nome": "Mosteiro dos Jerónimos",
+     "tipo": "passeio",
+     "hora": "09:40"
+    },
+    {
+     "nome": "Pastéis de Belém",
+     "tipo": "refeicao",
+     "hora": "11:50"
+    },
+    {
+     "nome": "O Frade dos Mares",
+     "tipo": "refeicao",
+     "hora": "13:10"
+    },
+    {
+     "nome": "Torre de Belém",
+     "tipo": "passeio",
+     "hora": "16:20"
+    },
+    {
+     "nome": "Clube de Fado",
+     "tipo": "passeio",
+     "hora": "20:40"
+    }
+   ]
+  },
+  {
+   "dia": 4,
+   "itens": [
+    {
+     "nome": "Museu Calouste Gulbenkian",
+     "tipo": "passeio",
+     "hora": "08:50"
+    }
+   ]
+  }
+ ]
+}

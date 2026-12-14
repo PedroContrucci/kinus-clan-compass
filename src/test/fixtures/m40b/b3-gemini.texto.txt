@@ -1,0 +1,60 @@
+Tenho um roteiro pronto de Lisboa. Crie uma viagem com ele, mantendo os dias e os lugares.
+
+Roteiro para 2 adultos e 2 crianças (8 e 12 anos) em Lisboa, de 11/01/2027 a 15/01/2027 (4 noites), saindo de São Paulo (GRU), com orçamento estimado de R$ 25.000.
+
+Resumo do orçamento estimado (com base na cotação de 1 EUR ≈ R$ 6,51 e valores médios pesquisados):
+
+Passagens aéreas (GRU - LIS - GRU para 4 pessoas em janeiro, incluindo tarifas promocionais/moderadas): cerca de R$ 17.500 a R$ 19.000 no total (ou seja, é um orçamento bem apertado para 4 pessoas na rota internacional; abaixo há uma sugestão de alocação dentro dos R$ 25.000, priorizando compras antecipadas ou promoções).
+
+Hospedagem (4 noites em quarto familiar/apart-hotel econômico ou de médio padrão): cerca de R$ 2.800 a R$ 3.600.
+
+Alimentação, transporte local e ingressos (para 2 adultos e 2 crianças): cerca de R$ 2.400 a R$ 3.400 (com escolhas práticas, refeições casuais e compras antecipadas de bilhetes).
+Nota: como os valores de voos e câmbio variam até janeiro de 2027, vale acompanhar tarifas e buscar quarto familiar que comporte 4 pessoas sem custo extra elevado.
+
+Dia 1 — 11/01/2027 (Segunda-feira): Chegada e primeiros passos pelo centro
+
+Manhã (09:00 - 11:30): Desembarque no Aeroporto Humberto Delgado, deslocamento até a hospedagem via metrô ou transporte de aplicativo e acomodação.
+
+Almoço (12:30 - 14:00): Refeição rápida e descomplicada no Honorato, conhecido por hambúrgueres artesanais que costumam agradar crianças de 8 e 12 anos.
+
+Tarde (14:30 - 17:30): Caminhada leve pela Baixa e pela Praça do Comércio à beira do rio Tejo para adaptação ao fuso horário. (Nota: o Elevador de Santa Justa consta como temporariamente fechado nos registros atuais, então o passeio segue a pé pelas ruas planas da Baixa).
+
+Jantar (19:00 - 20:30): Jantar casual no Time Out Market Lisboa, onde cada membro da família pode escolher um prato diferente entre os quiosques.
+
+Dia 2 — 12/01/2027 (Terça-feira): Ciência e vida marinha no Parque das Nações
+
+Manhã (10:00 - 12:30): Visita ao Pavilhão do Conhecimento, no Parque das Nações, com exposições interativas e experimentos ideais para crianças de 8 e 12 anos.
+
+Almoço (12:45 - 14:15): Almoço na região do Parque das Nações, aproveitando opções práticas ao redor da área ribeirinha.
+
+Tarde (14:30 - 17:30): Visita ao Oceanário de Lisboa, com tanques de habitats oceânicos, tubarões, raias e pinguins.
+
+Jantar (19:30 - 21:00): Retorno para a região central ou jantar em Ramiro (lembrando que o restaurante abre a partir do meio-dia e costuma ter fila nos horários de pico).
+
+Dia 3 — 13/01/2027 (Quarta-feira): História e sabores em Belém
+
+Manhã (09:30 - 12:00): Visita ao Mosteiro dos Jerónimos (que abre às terças-feiras a domingos), com arquitetura manuelina e claustros amplos.
+
+Almoço (12:15 - 13:45): Pausa em Pastéis de Belém para provar os tradicionais pastéis e um lanche salgado leve.
+
+Tarde (14:00 - 16:30): Passeio pela zona ribeirinha e visita externa ou interna à Torre de Belém — na verdade, Torre de Belém — aguarde, o id correto retornado para a Torre de Belém é ChIJS5zCw0LLHg0R7euWjjRddYc_alt? Não, é ChIJS5zCw0LLHg0RP1FSz63cAjA. Vamos manter a primeira menção anotada corretamente: Torre de Belém.
+
+Jantar (19:30 - 21:00): Jantar tradicional português em Solar dos Nunes, próximo à região de Alcântara/Belém.
+
+Dia 4 — 14/01/2027 (Quinta-feira): Animais e miradouros históricos
+
+Manhã (10:00 - 13:00): Visita ao Jardim Zoológico de Lisboa, que reúne diversas espécies e áreas voltadas para famílias.
+
+Almoço (13:15 - 14:30): Refeição rápida nas imediações do Jardim Zoológico de Lisboa ou no trajeto de volta ao centro.
+
+Tarde (15:00 - 17:30): Subida ao Castelo de São Jorge para explorar as muralhas e a vista panorâmica sobre a cidade e o Tejo.
+
+Jantar (19:30 - 21:00): Jantar descontraído no centro ou retorno ao Honorato caso prefiram um encerramento prático perto do hotel.
+
+Dia 5 — 15/01/2027 (Sexta-feira): Compras finais e retorno a São Paulo
+
+Manhã (09:00 - 11:00): Café da manhã tranquilo e caminhada curta pelas proximidades da hospedagem para últimas lembranças.
+
+Almoço (11:30 - 13:00): Almoço leve antes do deslocamento ao aeroporto.
+
+Tarde (13:30 - 17:00): Retorno ao Aeroporto Humberto Delgado para trâmites de embarque e voo de volta a São Paulo (GRU).
