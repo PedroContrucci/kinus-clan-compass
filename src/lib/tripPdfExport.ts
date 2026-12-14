@@ -20,6 +20,7 @@ import { tripReferenceStamp } from '@/lib/aviasalesLink';
 import { paxOf, paxLabel } from '@/lib/pax';
 import { logisticsLine, itemCoord, stayHotelCoord, michelinForTier } from '@/lib/itineraryEngine';
 import { razaoLines, razaoTotals } from '@/lib/razaoLines';
+import { alternativasOf, opcoesDoDia, textoAlternativa, textoOpcao } from '@/lib/importAlternativas';
 
 // ── Branding colors (RGB) ──
 const B = {
@@ -1449,8 +1450,11 @@ export async function exportTripPDF(trip: SavedTrip, displayName?: string, email
       const paxMatch = !isLogistics ? /\((\d+ adultos?[^()]*crian[^()]*)\)/i.exec(String((act as { location?: string }).location || '')) : null;
       const paxHint = paxMatch ? cleanText(`${paxMatch[1]} - ingresso infantil a confirmar`) : '';
 
-      const hasSubLine = hasDistanceHint || hasDescription || hasMapsLink || !!paxHint;
-      const blockHeight = 5.5 + (paxHint ? 5.2 : 0) + (hasDistanceHint ? 5.4 : 0) + (hasDescription ? 5.2 : 0) + (hasMapsLink ? 5.2 : 0) + (hasSubLine ? 2 : 0);
+      // M40a: alternativas que o usuário trouxe para este item ("ou: …") — impressas, nunca somadas.
+      const altLines = !isLogistics ? alternativasOf(act).map((a) => cleanText(textoAlternativa(a))) : [];
+
+      const hasSubLine = hasDistanceHint || hasDescription || hasMapsLink || !!paxHint || altLines.length > 0;
+      const blockHeight = 5.5 + (paxHint ? 5.2 : 0) + altLines.length * 5.2 + (hasDistanceHint ? 5.4 : 0) + (hasDescription ? 5.2 : 0) + (hasMapsLink ? 5.2 : 0) + (hasSubLine ? 2 : 0);
       checkPage(blockHeight);
 
       setC(isLogistics ? B.gray500 : B.white, false);
@@ -1516,6 +1520,14 @@ export async function exportTripPDF(trip: SavedTrip, displayName?: string, email
         y += 5.2;
       }
 
+      for (const line of altLines) {
+        setC(B.gray500, false);
+        doc.setFontSize(FS_SMALL);
+        doc.setFont('helvetica', 'italic');
+        doc.text(line, 30, y);
+        y += 5.2;
+      }
+
       // Activity description line
       if (hasDescription) {
         setC(B.gray500, false);
@@ -1542,6 +1554,19 @@ export async function exportTripPDF(trip: SavedTrip, displayName?: string, email
         y += 2;
       }
     });
+
+    // M40a: opções do dia sem item principal ("Opção para o jantar: …") — impressas, nunca somadas.
+    const dayYmd = (day as { date?: unknown }).date
+      ? String((day as { date?: unknown }).date).slice(0, 10)
+      : (() => { const d = new Date(trip.startDate); d.setDate(d.getDate() + day.day - 1); return isNaN(d.getTime()) ? '' : format(d, 'yyyy-MM-dd'); })();
+    for (const o of opcoesDoDia(trip, dayYmd)) {
+      checkPage(5.2);
+      setC(B.gray500, false);
+      doc.setFontSize(FS_SMALL);
+      doc.setFont('helvetica', 'italic');
+      doc.text(cleanText(textoOpcao(o)), 30, y);
+      y += 5.2;
+    }
 
     // Google Maps directions link for the entire day
     const dayVisitables = (day.activities || []).filter((a: any) =>

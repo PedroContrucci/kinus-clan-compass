@@ -35,6 +35,7 @@ import { airfarePaxOf } from '@/lib/pax';
 import { getTrip, listTrips, normalizeTrip, subscribeTrips, updateTrip, type StoredTrip } from '@/lib/tripStore';
 import { unplacedMessage, type UnplacedEdit } from '@/lib/replanItinerary';
 import { retimeLegsFor } from '@/lib/importItinerary';
+import { opcoesDoDia } from '@/lib/importAlternativas';
 import { trackEvent } from '@/lib/kinuEvents';
 import { addCatalogActivityToDay, applyTripPlannedCostDelta, calculateTripProgress } from '@/lib/tripItineraryOps';
 import { itemKindOf, trackTripActivated, trackTripItemConfirmed } from '@/lib/tripEvents';
@@ -1513,6 +1514,7 @@ const Viagens = ({ tripId, onExit }: ViagensProps = {}) => {
                     onConfirmAnchor={openAnchorConfirm}
                     onOpenDetails={(activity) => setActivityDetailDrawer({ activity, open: true })}
                     renderDetail={renderRoteiroDetail}
+                    opcoes={opcoesDoDia(selectedTrip, dayDate && !isNaN(dayDate.getTime()) ? format(dayDate, 'yyyy-MM-dd') : null)}
                   />
                 </div>
                 );

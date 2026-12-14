@@ -18,18 +18,22 @@ import { replanTrip, retimeConfirmedLegs, type UnplacedEdit } from '@/lib/replan
 import { buildDraftTrip, type DraftTripDeps, type DraftTripInput } from '@/lib/createTrip';
 import type { SelectedFlight } from '@/lib/itineraryEngine';
 import type { SavedTrip, TripActivity, TripDay } from '@/types/trip';
+import type { ImportedAlt, ImportedDayOption } from '@/lib/importAlternativas';
 
 // ── Entrada (o que o agente entrega) ─────────────────────────────────────────────────────────────
 
 export type ImportItemKind = 'refeicao' | 'passeio' | 'outro';
 export type ImportPeriod = 'cafe_da_manha' | 'manha' | 'almoco' | 'tarde' | 'jantar' | 'noite';
 export const IMPORT_PERIODS: readonly ImportPeriod[] = ['cafe_da_manha', 'manha', 'almoco', 'tarde', 'jantar', 'noite'];
-export interface ImportItem { nome: string; hora?: string; tipo?: ImportItemKind; periodo?: ImportPeriod }
+/** M40a: `alternativas` = lugares que o usuário ofereceu como opção a ESTE item ("X ou Y"). Nunca viram atividade. */
+export interface ImportItem { nome: string; hora?: string; tipo?: ImportItemKind; periodo?: ImportPeriod; alternativas?: string[] }
+/** M40a: opção do dia cuja metade principal não tem lugar nomeado ("jantar no centro ou no Ramiro"). */
+export interface ImportOption { nome: string; periodo?: ImportPeriod }
 /** `dia` é 1-based: o dia 1 é o da chegada ao destino (datas do roteiro = datas NO DESTINO). */
-export interface ImportDay { dia: number; itens: ImportItem[] }
+export interface ImportDay { dia: number; itens: ImportItem[]; opcoes?: ImportOption[] }
 
 /** Tetos de sanidade da biblioteca (o schema da ferramenta é mais apertado, na M22b-2). */
-export const IMPORT_LIMITS = { dias: 14, itensPorDia: 20, nome: 80 } as const;
+export const IMPORT_LIMITS = { dias: 14, itensPorDia: 20, nome: 80, alternativasPorItem: 3, opcoesPorDia: 4 } as const;
 
 // ── Saída ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -41,6 +45,8 @@ export interface ImportSummary {
   semValor: number;
   emDiaFechado: { nome: string; data: string; diaSemana: string }[];
   foraDaJanela: { nome: string; data: string; motivo: string }[];
+  /** M40a: alternativas guardadas (no item + do dia). Não contam em `itens` nem no orçamento. */
+  alternativas: number;
 }
 
 export type ImportErrorCode =
@@ -221,9 +227,37 @@ export function applyImportedDays(base: SavedTrip, userDays: ImportDay[]): Impor
   // Do motor fica só a logística; o resto sai (D5/D7).
   const days: TripDay[] = baseDays.map((d) => ({ ...d, activities: d.activities.filter((a) => isLogistics(a)) }));
 
-  const resumo: ImportSummary = { dias: 0, itens: 0, reconhecidos: [], livres: [], semValor: 0, emDiaFechado: [], foraDaJanela: [] };
+  const resumo: ImportSummary = { dias: 0, itens: 0, reconhecidos: [], livres: [], semValor: 0, emDiaFechado: [], foraDaJanela: [], alternativas: 0 };
   const usedPlaces = new Map<string, number>(); // chave do lugar → índice do dia (M1)
   const usedIds = new Set<string>();
+
+  // M40a: alternativa NUNCA vira atividade. Casa com o catálogo só para ter nome e preço de referência;
+  // não ocupa horário, não entra em `resumo.itens` nem em computeBuckets.
+  const altOf = (rawName: unknown, n: number): ImportedAlt | null => {
+    const nome = cleanName(rawName);
+    if (!nome) return null;
+    const m = matchPlace(nome, city);
+    if (m.kind !== 'reconhecido') return { nome };
+    const cat = m.item;
+    const custo = Math.round(convertToItineraryActivity(cat, n, cat.category as ItineraryActivity['timeSlot'], '', travelers, pax).estimatedCost || 0);
+    return { nome, catalogId: cat.id, nomeCatalogo: cat.name, ...(custo > 0 ? { custoRef: custo } : {}) };
+  };
+  const altsFor = (raw: ImportItem, n: number, ownKey: string): ImportedAlt[] => {
+    const seen = new Set<string>([ownKey]);
+    const out: ImportedAlt[] = [];
+    for (const r of Array.isArray(raw.alternativas) ? raw.alternativas : []) {
+      if (out.length >= IMPORT_LIMITS.alternativasPorItem) break;
+      const alt = altOf(r, n);
+      if (!alt) continue;
+      const k = matchKey(alt.nomeCatalogo ?? alt.nome);
+      if (seen.has(k)) continue; // a própria âncora ou alternativa repetida
+      seen.add(k);
+      out.push(alt);
+    }
+    resumo.alternativas += out.length;
+    return out;
+  };
+  const opcoesImportadas: ImportedDayOption[] = [];
 
   const sorted = [...userDays].sort((a, b) => a.dia - b.dia);
   for (const ud of sorted) {
@@ -270,7 +304,8 @@ export function applyImportedDays(base: SavedTrip, userDays: ImportDay[]): Impor
         const act: ItineraryActivity = convertToItineraryActivity(cat, n, slot, time, travelers, pax);
         act.type = meal ? (slot as ItineraryActivity['type']) : slot === 'night' ? 'night' : 'experience';
         const [item] = itineraryToTripDays([{ dayNumber: Number(day.day), date: new Date(day.date), label: '', activities: [act], totalCost: act.estimatedCost }])[0].activities;
-        const out: DayActivity = { ...item, status: 'planned', importedName: nome };
+        const alts = altsFor(raw, n, placeKey);
+        const out: DayActivity = { ...item, status: 'planned', importedName: nome, ...(alts.length ? { alternativas: alts } : {}) };
         day.activities.push(out);
         usedIds.add(out.id);
         resumo.reconhecidos.push({ nomeUsuario: nome, nomeCatalogo: cat.name, id: cat.id });
@@ -295,6 +330,8 @@ export function applyImportedDays(base: SavedTrip, userDays: ImportDay[]): Impor
         timeSlot: slot, kind: meal ? slot : slot === 'night' ? 'night' : 'experience',
         importedFrom: 'user', importedName: nome, semValor: true,
       };
+      const alts = altsFor(raw, n, placeKey || matchKey(nome));
+      if (alts.length) out.alternativas = alts;
       day.activities.push(out);
       warnWindow(out, nome, idx, date);
       resumo.semValor += 1;
@@ -303,6 +340,20 @@ export function applyImportedDays(base: SavedTrip, userDays: ImportDay[]): Impor
         candidatos: match.kind === 'livre' ? match.candidatos : 0,
         ...(match.kind === 'reconhecido' ? { motivo: 'repetido' as const } : {}),
       });
+    }
+
+    // M40a: opção do dia sem item principal nomeado — guardada na viagem, por data.
+    const seenOp = new Set<string>();
+    for (const o of Array.isArray(ud.opcoes) ? ud.opcoes : []) {
+      if (seenOp.size >= IMPORT_LIMITS.opcoesPorDia) break;
+      const alt = altOf(o?.nome, n);
+      if (!alt) continue;
+      const k = matchKey(alt.nomeCatalogo ?? alt.nome);
+      if (seenOp.has(k)) continue;
+      seenOp.add(k);
+      const periodo = periodOf(o?.periodo);
+      opcoesImportadas.push({ ...alt, data: date, ...(periodo ? { periodo } : {}) });
+      resumo.alternativas += 1;
     }
   }
   days.forEach((d) => d.activities.sort(byTime));
@@ -325,6 +376,7 @@ export function applyImportedDays(base: SavedTrip, userDays: ImportDay[]): Impor
     // D7 (A1): a saída COMPLETA do motor do rascunho base — assim a troca de voo não reenche os dias.
     engineItemIds: engineIdsOf(base, baseDays),
     importedFrom: 'user',
+    ...(opcoesImportadas.length ? { opcoesImportadas } : {}),
   } as SavedTrip;
   return { ok: true, trip, resumo };
 }
@@ -340,7 +392,7 @@ export async function buildImportedDraft(input: DraftTripInput, userDays: Import
   }
   const clean = (Array.isArray(userDays) ? userDays : [])
     .filter((d) => d && Number.isInteger(d.dia) && d.dia >= 1 && d.dia <= IMPORT_LIMITS.dias && Array.isArray(d.itens))
-    .map((d) => ({ dia: d.dia, itens: d.itens.filter((i) => i && cleanName(i.nome)) }));
+    .map((d) => ({ dia: d.dia, itens: d.itens.filter((i) => i && cleanName(i.nome)), ...(Array.isArray(d.opcoes) && d.opcoes.length ? { opcoes: d.opcoes } : {}) }));
   if (!clean.some((d) => d.itens.length > 0)) return fail('roteiro_vazio', 'O roteiro não trouxe nenhum item.');
   if (!(input.departureDate instanceof Date) || !(input.returnDate instanceof Date) || isNaN(+input.departureDate) || isNaN(+input.returnDate)) {
     return fail('datas_invalidas', 'Datas inválidas.');

@@ -22,6 +22,7 @@
 import { SavedTrip, TripActivity, ActivityStatus } from '@/types/trip';
 import { loadJson } from '@/lib/safeStorage';
 import { syncTripFlightPlannedFinances } from '@/lib/flightFinance';
+import { alternativasOf } from '@/lib/importAlternativas';
 
 export const TRIPS_KEY = 'kinu_trips';
 export const PRICE_HISTORY_PREFIX = 'kinu_price_history_';
@@ -157,6 +158,8 @@ function normalizeTripDays(days: any[] = []): SavedTrip['days'] {
             ...(activity?.semValor === true ? { semValor: true } : {}),
             ...(activity?.foraDaJanela === true ? { foraDaJanela: true } : {}),
             ...(activity?.janelaMotivo ? { janelaMotivo: activity.janelaMotivo } : {}),
+            // M40a: alternativas do item ("ou: …") — sem esta linha a leitura descarta o que o usuário trouxe.
+            ...(alternativasOf(activity).length ? { alternativas: alternativasOf(activity) } : {}),
           } as TripActivity;
         })
       : [];

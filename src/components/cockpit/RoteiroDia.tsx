@@ -8,6 +8,7 @@ import type { TripActivity } from '@/types/trip';
 import type { RouteLeg } from '@/components/cockpit/DailyRouteMap';
 import { hotelLegsMinutes, legBetween, passeioCloseLinks, requiresBooking, roteiroActions, roteiroBooking, roteiroKind, type RoteiroBooking } from '@/lib/roteiroBlocks';
 import { CLOSE_DISCLOSURE, type CloseLink } from '@/lib/offersLinks';
+import { alternativasOf, textoAlternativa, textoOpcao, type ImportedDayOption } from '@/lib/importAlternativas';
 
 // C.5b — a aba Roteiro da viagem ativa em blocos: uma linha fechada por item, detalhe e
 // ações só ao abrir. Apresentação pura: nenhum estado de viagem, nenhum handler próprio —
@@ -144,6 +145,7 @@ export const RoteiroLinha = ({
   const flags = activity as { importedFrom?: unknown; foraDaJanela?: unknown; janelaMotivo?: unknown };
   const isUser = flags.importedFrom === 'user';
   const foraDaJanela = flags.foraDaJanela === true;
+  const alternativas = alternativasOf(activity); // M40a
   const closedWd = date && !isNaN(date.getTime()) ? closedWeekdayOf(activity, format(date, 'yyyy-MM-dd')) : null;
   const price = priceBRL ?? activity.cost;
   const paid = confirmed && activity.paidAmount ? activity.paidAmount : 0;
@@ -213,7 +215,7 @@ export const RoteiroLinha = ({
         </button>
       </div>
 
-      {(isUser || closedWd !== null || foraDaJanela) && (
+      {(isUser || closedWd !== null || foraDaJanela || alternativas.length > 0) && (
         <div className="pl-9 pr-2 pb-1 flex flex-wrap gap-1">
           {isUser && (
             <span data-testid="roteiro-selo-importado" className="rounded-lg border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">Do seu roteiro</span>
@@ -228,6 +230,11 @@ export const RoteiroLinha = ({
               ⚠️ {flags.janelaMotivo === 'checkout' ? 'Conflita com o horário do check-out' : 'Não cabe antes do voo de volta'}
             </span>
           )}
+          {alternativas.map((alt) => (
+            <span key={alt.catalogId || alt.nome} data-testid="roteiro-alternativa" className="rounded-lg border border-dashed border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+              {textoAlternativa(alt)}
+            </span>
+          ))}
         </div>
       )}
 
@@ -316,12 +323,14 @@ interface RoteiroDiaProps extends LinhaHandlers {
   highlightId?: string | null;
   /** M21b — coordenada do hotel da estadia: a faixa soma hotel → 1º item e último item → hotel. */
   stayCoord?: { lat: number; lng: number } | null;
+  /** M40a — opções do dia que o usuário trouxe sem item principal ("jantar no centro ou no Ramiro"). */
+  opcoes?: ImportedDayOption[];
 }
 
 export const RoteiroDia = ({
   dayNumber, date, activities, destination, liveLegs, expandedIds, onToggleExpand, onCollapseAll,
   renderMap, routeOpen, onRouteToggle, mapAnchorRef, anchorActivityId, anchorRef, highlightId, stayCoord,
-  onCheck, onSwap, onConfirmAnchor, onOpenDetails, onRemove, renderDetail,
+  onCheck, onSwap, onConfirmAnchor, onOpenDetails, onRemove, renderDetail, opcoes,
 }: RoteiroDiaProps) => {
   const legs = activities.map((a, i) => (i > 0 ? legBetween(activities[i - 1], a, liveLegs, destination, stayCoord) : null));
   const routeMinutes = legs.reduce((s, l) => s + (l?.minutes ?? 0), 0) + hotelLegsMinutes(activities, destination, stayCoord);
@@ -405,6 +414,16 @@ export const RoteiroDia = ({
           </div>
         ))}
       </div>
+
+      {opcoes && opcoes.length > 0 && (
+        <div data-testid="roteiro-opcoes-do-dia" className="mt-2 flex flex-wrap gap-1 pl-9 pr-2">
+          {opcoes.map((o) => (
+            <span key={`${o.periodo ?? ''}|${o.catalogId || o.nome}`} data-testid="roteiro-opcao" className="rounded-lg border border-dashed border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+              {textoOpcao(o)}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

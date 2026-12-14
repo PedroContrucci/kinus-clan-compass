@@ -4,7 +4,8 @@
 // gravadas na hora pelo mesmo funil do stage (updateTrip).
 
 import { useCallback, useEffect, useState } from 'react';
-import { parseISO, addDays } from 'date-fns';
+import { parseISO, addDays, format } from 'date-fns';
+import { opcoesDoDia } from '@/lib/importAlternativas';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -140,6 +141,7 @@ export const RoteiroRascunho = ({ trip, onRegenerate }: RoteiroRascunhoProps) =>
             ) : null}
             onSwap={(a) => setSwapOpenId((cur) => (cur === a.id ? null : a.id))}
             onRemove={handleRemove}
+            opcoes={opcoesDoDia(current, date && !isNaN(date.getTime()) ? format(date, 'yyyy-MM-dd') : null)}
             renderDetail={(a) => {
               if (swapOpenId !== a.id) return null;
               const cands = draftSwapCandidates(current, d.day, a.id);
