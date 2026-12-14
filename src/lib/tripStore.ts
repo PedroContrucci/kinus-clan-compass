@@ -158,6 +158,7 @@ function normalizeTripDays(days: any[] = []): SavedTrip['days'] {
             ...(activity?.semValor === true ? { semValor: true } : {}),
             ...(activity?.foraDaJanela === true ? { foraDaJanela: true } : {}),
             ...(activity?.janelaMotivo ? { janelaMotivo: activity.janelaMotivo } : {}),
+            ...(typeof activity?.janelaHora === 'string' && /^\d{2}:\d{2}$/.test(activity.janelaHora) ? { janelaHora: activity.janelaHora } : {}),
             // M40a: alternativas do item ("ou: …") — sem esta linha a leitura descarta o que o usuário trouxe.
             ...(alternativasOf(activity).length ? { alternativas: alternativasOf(activity) } : {}),
           } as TripActivity;

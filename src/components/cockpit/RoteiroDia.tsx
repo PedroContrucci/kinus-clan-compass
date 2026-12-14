@@ -9,6 +9,7 @@ import type { RouteLeg } from '@/components/cockpit/DailyRouteMap';
 import { hotelLegsMinutes, legBetween, passeioCloseLinks, requiresBooking, roteiroActions, roteiroBooking, roteiroKind, type RoteiroBooking } from '@/lib/roteiroBlocks';
 import { CLOSE_DISCLOSURE, type CloseLink } from '@/lib/offersLinks';
 import { alternativasOf, textoAlternativa, textoOpcao, type ImportedDayOption } from '@/lib/importAlternativas';
+import { dicaCheckinDe } from '@/lib/dicaCheckin';
 
 // C.5b — a aba Roteiro da viagem ativa em blocos: uma linha fechada por item, detalhe e
 // ações só ao abrir. Apresentação pura: nenhum estado de viagem, nenhum handler próprio —
@@ -120,6 +121,8 @@ interface RoteiroLinhaProps {
   renderDetail?: (a: TripActivity) => ReactNode;
   /** Prefixo da vista filtrada ("Dia 3"). */
   prefix?: string;
+  /** M40b-2 — dica de como proceder (linha do check-in quando há item antes dele). */
+  dica?: string | null;
   /** Número da parada (mesma numeração dos pins do mapa). Ausente em logística/incluído. */
   stopNumber?: number;
   /** Valor exibido quando difere de `activity.cost` (hotel na vista Custos-âncora). */
@@ -133,7 +136,7 @@ interface RoteiroLinhaProps {
 
 export const RoteiroLinha = ({
   activity, expanded, onToggle, onCheck, onSwap, onConfirmAnchor, onOpenDetails, onRemove,
-  renderDetail, prefix, stopNumber, priceBRL, highlight, anchorRef, city, date,
+  renderDetail, prefix, stopNumber, priceBRL, highlight, anchorRef, city, date, dica,
 }: RoteiroLinhaProps) => {
   const kind = roteiroKind(activity);
   const actions = roteiroActions(activity);
@@ -142,7 +145,7 @@ export const RoteiroLinha = ({
   const canClose = !!onCheck && requiresBooking(activity) && activity.status !== 'confirmed' && activity.status !== 'cancelled';
   const closeLinks = onCheck && city ? passeioCloseLinks(activity, city, date) : [];
   const confirmed = activity.status === 'confirmed';
-  const flags = activity as { importedFrom?: unknown; foraDaJanela?: unknown; janelaMotivo?: unknown };
+  const flags = activity as { importedFrom?: unknown; foraDaJanela?: unknown; janelaMotivo?: unknown; janelaHora?: unknown };
   const isUser = flags.importedFrom === 'user';
   const foraDaJanela = flags.foraDaJanela === true;
   const alternativas = alternativasOf(activity); // M40a
@@ -215,7 +218,7 @@ export const RoteiroLinha = ({
         </button>
       </div>
 
-      {(isUser || closedWd !== null || foraDaJanela || alternativas.length > 0) && (
+      {(isUser || closedWd !== null || foraDaJanela || alternativas.length > 0 || !!dica) && (
         <div className="pl-9 pr-2 pb-1 flex flex-wrap gap-1">
           {isUser && (
             <span data-testid="roteiro-selo-importado" className="rounded-lg border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">Do seu roteiro</span>
@@ -227,7 +230,15 @@ export const RoteiroLinha = ({
           )}
           {foraDaJanela && (
             <span data-testid="roteiro-aviso-janela" className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-600">
-              ⚠️ {flags.janelaMotivo === 'checkout' ? 'Conflita com o horário do check-out' : 'Não cabe antes do voo de volta'}
+              ⚠️ {flags.janelaMotivo === 'checkout' ? 'Conflita com o horário do check-out'
+                : flags.janelaMotivo === 'chegada'
+                  ? (typeof flags.janelaHora === 'string' && flags.janelaHora ? `Antes da chegada: o voo pousa às ${flags.janelaHora}` : 'Começa antes de o voo chegar')
+                  : 'Não cabe antes do voo de volta'}
+            </span>
+          )}
+          {dica && (
+            <span data-testid="roteiro-dica-checkin" className="rounded-lg border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+              💡 {dica}
             </span>
           )}
           {alternativas.map((alt) => (
@@ -410,6 +421,7 @@ export const RoteiroDia = ({
               anchorRef={activity.id === anchorActivityId ? anchorRef : undefined}
               city={destination}
               date={date}
+              dica={dicaCheckinDe(activity.id, activities)}
             />
           </div>
         ))}

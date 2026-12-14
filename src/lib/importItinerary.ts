@@ -7,7 +7,7 @@
 import { addDays, format } from 'date-fns';
 import { getDestinationActivities, type SuggestedActivity } from '@/data/destinationActivities';
 import { normalizePlaceName } from '@/lib/placeIdentity';
-import { computeBuckets, convertToItineraryActivity, type BudgetBreakdown, type ItineraryActivity } from '@/lib/itineraryEngine';
+import { AIRPORT_HOP_MIN, computeBuckets, convertToItineraryActivity, type BudgetBreakdown, type ItineraryActivity } from '@/lib/itineraryEngine';
 import { opensOn, weekdayOf, lastDayWindowHours, durationMinutesOf, defaultMinutesOf, type PlanDayItem } from '@/lib/itineraryValidator';
 import { financesFromBuckets, itineraryToTripDays, tripDaysToItinerary } from '@/lib/draftItinerary';
 import { followPlanEnvelope } from '@/lib/planTotals';
@@ -119,6 +119,25 @@ export function outsideDayWindow(time: string, durationMin: number, returnDepart
   return toMin(time) + Math.max(0, durationMin) > end;
 }
 
+const MOTIVO_CHEGADA = 'começa antes da chegada do voo';
+
+/**
+ * M40b-2: o item do dia da chegada começa antes de dar para estar na cidade? Conflito REAL = antes do pouso
+ * mais o trecho aeroporto → cidade do motor (AIRPORT_HOP_MIN). Item antes do check-in NÃO é conflito: o hotel
+ * guarda as malas (ver dicaCheckin.ts). Sem hora de pouso confiável (fuso desconhecido) → null, nada a avisar.
+ */
+export function chegadaMotivoOf(
+  item: { time?: unknown },
+  out: { arrivalTime?: unknown; tzKnown?: unknown } | null | undefined,
+): { hora: string } | null {
+  const time = String(item.time ?? '');
+  const arr = cleanTime(out?.arrivalTime);
+  if (!out || out.tzKnown === false || !arr || !/^\d{1,2}:\d{2}/.test(time)) return null;
+  const t = cleanTime(time);
+  if (!t) return null;
+  return toMin(t) < toMin(arr) + AIRPORT_HOP_MIN ? { hora: arr } : null;
+}
+
 /**
  * M25a: por que o item do dia do voo de volta é avisado — pelo que a tela mostra (hora + duração do item contra os
  * itens de logística DO PRÓPRIO DIA). 'voo' = passa da janela ou do início do transfer; 'checkout' = sobrepõe o
@@ -212,13 +231,26 @@ export function applyImportedDays(base: SavedTrip, userDays: ImportDay[]): Impor
   const retFlight = (base as unknown as { returnFlight?: { option?: { departureTime?: string }; international?: boolean } }).returnFlight;
   const retDep = retFlight?.option?.departureTime;
   const retDomestic = retFlight?.international === false;
+  const outFlight = (base as unknown as { outboundFlight?: { option?: { arrivalTime?: string }; tzKnown?: boolean } }).outboundFlight;
+  const outArr = { arrivalTime: outFlight?.option?.arrivalTime, tzKnown: outFlight?.tzKnown };
   const warnWindow = (out: DayActivity, nome: string, idx: number, date: string) => {
-    if (idx !== backIdx) return;
-    const motivo = janelaMotivoOf(out, days[idx].activities, { departureTime: retDep, international: !retDomestic });
-    if (!motivo) return;
+    if (idx === backIdx) {
+      const motivo = janelaMotivoOf(out, days[idx].activities, { departureTime: retDep, international: !retDomestic });
+      if (motivo) {
+        out.foraDaJanela = true;
+        out.janelaMotivo = motivo;
+        resumo.foraDaJanela.push({ nome, data: date, motivo: MOTIVO_JANELA });
+        return;
+      }
+    }
+    // M40b-2: dia da chegada — só o conflito real (antes de dar para chegar do aeroporto). A hora do usuário fica.
+    if (idx !== arrivalIdx) return;
+    const chegada = chegadaMotivoOf(out, outArr);
+    if (!chegada) return;
     out.foraDaJanela = true;
-    out.janelaMotivo = motivo;
-    resumo.foraDaJanela.push({ nome, data: date, motivo: MOTIVO_JANELA });
+    out.janelaMotivo = 'chegada';
+    out.janelaHora = chegada.hora;
+    resumo.foraDaJanela.push({ nome, data: date, motivo: MOTIVO_CHEGADA });
   };
 
   const travelers = Math.max(1, Number(base.travelers) || 1);
@@ -441,7 +473,7 @@ export function replanImportedTrip(trip: Parameters<typeof replanTrip>[0], fligh
   const r = replanTrip(trip, flights);
   const fixed = restoreImported((trip.days ?? []) as TripDay[], r.days as TripDay[], r.unplaced, {
     departureTime: flights.return.option.departureTime, international: flights.return.international,
-  });
+  }, { arrivalTime: flights.outbound?.option?.arrivalTime, tzKnown: (flights.outbound as { tzKnown?: boolean } | undefined)?.tzKnown });
   // M25a: comida/passeios = soma dos itens que estão nos dias (a conta da importação), não o envelope do motor.
   const travelers = Math.max(1, Number(trip.travelers) || 1);
   const savedFlights = Math.round(Number((trip.finances as { categories?: { flights?: { planned?: number } } } | undefined)?.categories?.flights?.planned) || 0);
@@ -470,8 +502,10 @@ export function retimeLegsFor<T extends Record<string, any>>(trip: T, before: Pa
   const res = retimeConfirmedLegs(trip, before);
   if (!keepsItems(trip) || !res.replanned) return res;
   const rf = res.trip.returnFlight as SelectedFlight | undefined;
+  const of = res.trip.outboundFlight as (SelectedFlight & { tzKnown?: boolean }) | undefined;
   const fixed = restoreImported((trip.days ?? []) as TripDay[], (res.trip.days ?? []) as TripDay[], res.unplaced,
-    { departureTime: rf?.option?.departureTime, international: rf?.international });
+    { departureTime: rf?.option?.departureTime, international: rf?.international },
+    { arrivalTime: of?.option?.arrivalTime, tzKnown: of?.tzKnown });
   // M25a: comida/passeios = soma dos itens dos dias finais (delta sobre o planejado, como retimeConfirmedLegs).
   let finances = res.trip.finances;
   const cats = finances?.categories;
@@ -485,7 +519,11 @@ export function retimeLegsFor<T extends Record<string, any>>(trip: T, before: Pa
   return { ...res, trip: { ...res.trip, days: fixed.days, unplacedEdits: fixed.unplaced, ...(finances ? { finances } : {}) }, unplaced: fixed.unplaced };
 }
 
-function restoreImported(originalDays: TripDay[], newDays: TripDay[], unplaced: UnplacedEdit[], ret?: { departureTime?: string; international?: boolean }): { days: TripDay[]; unplaced: UnplacedEdit[] } {
+function restoreImported(
+  originalDays: TripDay[], newDays: TripDay[], unplaced: UnplacedEdit[],
+  ret?: { departureTime?: string; international?: boolean },
+  out?: { arrivalTime?: string; tzKnown?: boolean },
+): { days: TripDay[]; unplaced: UnplacedEdit[] } {
   type Act = TripActivity & Record<string, unknown>;
   const original = new Map<string, { day: number; a: Act }>();
   for (const d of originalDays) {
@@ -518,6 +556,18 @@ function restoreImported(originalDays: TripDay[], newDays: TripDay[], unplaced: 
       const motivo = janelaMotivoOf(a, back!.activities, ret!);
       if (motivo) return { ...a, foraDaJanela: true, janelaMotivo: motivo } as Act;
       const { foraDaJanela: _drop, janelaMotivo: _drop2, ...rest } = a as Act; // eslint-disable-line @typescript-eslint/no-unused-vars
+      return rest as Act;
+    });
+  }
+  // M40b-2: dia da chegada — a marca vale pelo pouso ATUAL (põe e limpa só a marca de chegada).
+  const arrivalDay = out ? days.find((d) => d.activities.some((a) => /-slot-checkin$/.test(String(a.id)))) : undefined;
+  if (arrivalDay && arrivalDay !== back) {
+    arrivalDay.activities = arrivalDay.activities.map((a) => {
+      if (!isImported(a)) return a;
+      const chegada = chegadaMotivoOf(a, out);
+      if (chegada) return { ...a, foraDaJanela: true, janelaMotivo: 'chegada', janelaHora: chegada.hora } as Act;
+      if ((a as Act).janelaMotivo !== 'chegada') return a;
+      const { foraDaJanela: _d1, janelaMotivo: _d2, janelaHora: _d3, ...rest } = a as Act;
       return rest as Act;
     });
   }

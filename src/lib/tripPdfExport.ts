@@ -21,6 +21,7 @@ import { paxOf, paxLabel } from '@/lib/pax';
 import { logisticsLine, itemCoord, stayHotelCoord, michelinForTier } from '@/lib/itineraryEngine';
 import { razaoLines, razaoTotals } from '@/lib/razaoLines';
 import { alternativasOf, opcoesDoDia, textoAlternativa, textoOpcao } from '@/lib/importAlternativas';
+import { dicaCheckinDe } from '@/lib/dicaCheckin';
 
 // ── Branding colors (RGB) ──
 const B = {
@@ -1452,6 +1453,9 @@ export async function exportTripPDF(trip: SavedTrip, displayName?: string, email
 
       // M40a: alternativas que o usuário trouxe para este item ("ou: …") — impressas, nunca somadas.
       const altLines = !isLogistics ? alternativasOf(act).map((a) => cleanText(textoAlternativa(a))) : [];
+      // M40b-2: dica do check-in quando há item antes dele (não é conflito: o hotel costuma guardar as malas).
+      const dicaCi = dicaCheckinDe(act.id, day.activities);
+      if (dicaCi) altLines.push(...(doc.splitTextToSize(cleanText(`Dica: ${dicaCi}`), 150) as string[]));
 
       const hasSubLine = hasDistanceHint || hasDescription || hasMapsLink || !!paxHint || altLines.length > 0;
       const blockHeight = 5.5 + (paxHint ? 5.2 : 0) + altLines.length * 5.2 + (hasDistanceHint ? 5.4 : 0) + (hasDescription ? 5.2 : 0) + (hasMapsLink ? 5.2 : 0) + (hasSubLine ? 2 : 0);
