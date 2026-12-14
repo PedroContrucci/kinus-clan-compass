@@ -85,26 +85,32 @@ export function dateRangeLabel(start: string, end: string): string {
   return sm === em ? `${sd}–${ed}/${emon}` : `${sd}/${smon}–${ed}/${emon}`;
 }
 
-function tripLine(t: AccountTrip): string {
-  return [t.destination, dateRangeLabel(t.start, t.end), t.status === "draft" ? "rascunho" : "ativa"]
+/** M39: a data de fim já passou (AAAA-MM-DD; o último dia ainda conta como em aberto). Sem `today`, nada é passado. */
+function isPast(t: AccountTrip, today: string): boolean {
+  return ISO.test(today) && !!t.end && t.end < today;
+}
+
+function tripLine(t: AccountTrip, today = ""): string {
+  const status = t.status === "draft" ? "rascunho" : isPast(t, today) ? "encerrada" : "ativa";
+  return [t.destination, dateRangeLabel(t.start, t.end), status]
     .filter(Boolean)
     .join(" · ");
 }
 
-function tripDetail(t: AccountTrip): string {
+function tripDetail(t: AccountTrip, today = ""): string {
   const extra = [
     t.travelers !== null ? `${t.travelers} viajante(s)` : "",
     t.budget !== null && t.budget > 0 ? `orçamento R$ ${Math.round(t.budget).toLocaleString("pt-BR")}` : "",
     t.summary,
   ].filter(Boolean);
-  return `- ${tripLine(t)}${extra.length ? ` — ${extra.join(" · ")}` : ""}`;
+  return `- ${tripLine(t, today)}${extra.length ? ` — ${extra.join(" · ")}` : ""}`;
 }
 
 /** A pergunta do gate: lista as viagens e pede a escolha (com a saída "geral"). */
-export function chooseTripReply(trips: AccountTrip[]): string {
+export function chooseTripReply(trips: AccountTrip[], today = ""): string {
   return (
     `Você tem ${trips.length} viagens na conta:\n` +
-    trips.map((t) => `• ${tripLine(t)}`).join("\n") +
+    trips.map((t) => `• ${tripLine(t, today)}`).join("\n") +
     `\n\nSobre qual delas é a pergunta? (ou diga 'geral' para uma pergunta sem viagem)`
   );
 }
@@ -115,25 +121,34 @@ export function chooseTripReply(trips: AccountTrip[]): string {
  */
 export function accountGate(
   account: Account | null,
-  opts: { hasOpenTrip: boolean; isEmergency: boolean },
+  opts: { hasOpenTrip: boolean; isEmergency: boolean; today?: string },
 ): { reply?: string; block: string } {
   if (!account) return { block: "" };
   const { trips, activeTripId, profile } = account;
+  const today = opts.today ?? "";
   const chosen = trips.find((t) => t.id === activeTripId);
+  // M39: viagens cuja data de fim ainda não passou. Sem `today`, são todas.
+  const live = trips.filter((t) => !isPast(t, today));
 
   let focus: string;
   if (chosen) {
-    focus = `EM FOCO: ${tripLine(chosen)} (escolhida/aberta pelo usuário) — nomeie-a na 1ª frase.`;
+    focus = isPast(chosen, today)
+      ? `EM FOCO: ${tripLine(chosen, today)} (escolhida pelo usuário) — essa viagem JÁ TERMINOU: fale dela no passado e não a trate como viagem em curso.`
+      : `EM FOCO: ${tripLine(chosen, today)} (escolhida/aberta pelo usuário) — nomeie-a na 1ª frase.`;
   } else if (opts.hasOpenTrip && activeTripId !== NO_TRIP) {
     focus = "EM FOCO: a viagem aberta no app (ver <trip_context>) — nomeie-a na 1ª frase.";
   } else if (activeTripId === NO_TRIP) {
     focus = "EM FOCO: nenhuma — o usuário pediu pergunta GERAL. Responda sem viagem e não pergunte de novo qual viagem.";
-  } else if (trips.length === 1) {
-    focus = `EM FOCO: ${tripLine(trips[0])} (a única da conta) — diga qual na 1ª frase ("Sobre sua viagem a ${trips[0].destination}${dateRangeLabel(trips[0].start, trips[0].end) ? `, ${dateRangeLabel(trips[0].start, trips[0].end)}` : ""}…").`;
   } else if (trips.length === 0) {
     focus = "EM FOCO: nenhuma — a conta não tem viagens. Modo genérico; ofereça criar uma viagem.";
+  } else if (live.length === 0) {
+    focus = "EM FOCO: nenhuma — não há viagem em aberto na conta (as que existem já passaram). Responda à pergunta direto, sem nomear viagem; só fale de uma viagem passada se o usuário perguntar por ela.";
+  } else if (live.length === 1) {
+    const t = live[0];
+    const range = dateRangeLabel(t.start, t.end);
+    focus = `EM FOCO: ${tripLine(t, today)} (${trips.length === 1 ? "a única da conta" : "a única em aberto"}) — quando a pergunta for sobre essa viagem, diga qual na 1ª frase ("Sobre sua viagem a ${t.destination}${range ? `, ${range}` : ""}…"); se a pergunta for claramente sobre outro destino ou geral, responda direto, sem citar a viagem.`;
   } else if (!opts.isEmergency) {
-    return { reply: chooseTripReply(trips), block: "" };
+    return { reply: chooseTripReply(live, today), block: "" };
   } else {
     focus = "EM FOCO: nenhuma escolhida (várias na conta) — emergência: ajude primeiro, sem perguntar qual viagem.";
   }
@@ -141,7 +156,7 @@ export function accountGate(
   const lines = [
     profile.name ? `Nome: ${profile.name}` : "",
     profile.origin ? `Origem padrão do perfil: ${profile.origin}` : "Origem padrão do perfil: NÃO INFORMADA",
-    trips.length ? `Viagens (${trips.length}):\n${trips.map(tripDetail).join("\n")}` : "Viagens: nenhuma",
+    trips.length ? `Viagens (${trips.length}):\n${trips.map((t) => tripDetail(t, today)).join("\n")}` : "Viagens: nenhuma",
     focus,
   ].filter(Boolean);
   return {
@@ -153,7 +168,8 @@ export const ACCOUNT_RULES = `
 
 ⚠️ REGRA DE CONTA (C.6): o bloco <account_context> traz o que a pessoa tem na conta (perfil e viagens), vindo do APP, em toda conversa — de onde quer que o chat tenha sido aberto. Siga a linha EM FOCO:
 - viagem em foco → responda sobre ela e nomeie-a (destino e datas) na 1ª frase;
-- uma única viagem na conta → use essa e DIGA qual na 1ª frase ("Sobre sua viagem a Fortaleza, 10–15/nov…");
+- uma única viagem na conta → use essa e DIGA qual na 1ª frase ("Sobre sua viagem a Fortaleza, 10–15/nov…") quando a pergunta for sobre a viagem; pergunta claramente sobre outro destino ou geral → responda direto, sem citar a viagem;
+- viagem marcada "encerrada" → já terminou: não é viagem em curso, não a nomeie na 1ª frase nem a traga como contexto, a menos que o usuário pergunte por ela;
 - nenhuma viagem → modo genérico e ofereça criar uma viagem;
 - pergunta GERAL → responda sem viagem, sem perguntar de novo.
 O resumo de cada viagem vem do objeto gravado: use só o que está nele, nunca complete com suposição. A origem só existe se vier como "Origem padrão do perfil"; origem marcada "(assumido)" num resumo NUNCA é dita como a do usuário.

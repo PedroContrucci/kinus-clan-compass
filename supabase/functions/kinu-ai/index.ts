@@ -852,9 +852,12 @@ serve(async (req) => {
 
     // C.6: regra de escolha da viagem. 2+ viagens sem escolha → a pergunta sai daqui,
     // determinística, sem chamar o modelo (emergência sempre passa).
+    // M39: "hoje" no fuso do Brasil, para o gate saber qual viagem já terminou.
+    const todayBR = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const gate = accountGate(sanitizeAccount(body.account), {
       hasOpenTrip: contextStr.length > 0,
       isEmergency,
+      today: todayBR,
     });
     if (gate.reply) {
       return new Response(
