@@ -134,3 +134,19 @@ export function submitCheckin(tripId: string, data: CheckinSubmission): StoredTr
     return null;
   }
 }
+
+/**
+ * Linha de `beta_feedback` gravada pelo check-in. Vai SEM nome e SEM dados do aparelho:
+ * essa tabela não tem vínculo com a conta, então a exclusão de conta não a alcança
+ * (diagnóstico de LGPD, 15/12). Pura — exportada para teste.
+ */
+export function buildCheckinFeedbackRow(rating: number, comment: string, destination: string) {
+  return {
+    tester_name: 'anônimo',
+    rating,
+    category: 'checkin',
+    message: comment.trim() || `Check-in de ${destination || 'viagem'} — ${rating}/5`,
+    page: '/viagens#checkin',
+    app_version: 'v0.1.0',
+  };
+}

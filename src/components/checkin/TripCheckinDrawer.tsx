@@ -17,6 +17,7 @@ import {
   submitCheckin,
   checkinAtOf,
   NOTE_MAX,
+  buildCheckinFeedbackRow,
 } from '@/lib/tripCheckin';
 
 interface Props {
@@ -26,20 +27,13 @@ interface Props {
   onSaved?: (trip: StoredTrip) => void;
 }
 
-/** Feedback do check-in — mesma tabela e formato do botão de feedback do app. */
+/** Feedback do check-in — nota e comentário, sem nome e sem dados do aparelho. */
 async function sendCheckinFeedback(rating: number, comment: string, destination: string) {
   if (!rating) return;
   try {
-    const { error } = await supabase.from('beta_feedback').insert({
-      tester_name: localStorage.getItem('kinu_tester_name') || 'anônimo',
-      rating,
-      category: 'checkin',
-      message: comment.trim() || `Check-in de ${destination || 'viagem'} — ${rating}/5`,
-      page: '/viagens#checkin',
-      user_agent: navigator.userAgent,
-      screen_size: `${window.innerWidth}x${window.innerHeight}`,
-      app_version: 'v0.1.0',
-    });
+    const { error } = await supabase
+      .from('beta_feedback')
+      .insert(buildCheckinFeedbackRow(rating, comment, destination));
     if (error) console.error('checkin: feedback insert failed', error);
   } catch (err) {
     console.error('checkin: feedback insert failed', err);
