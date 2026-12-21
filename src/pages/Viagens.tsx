@@ -37,6 +37,7 @@ import { unplacedMessage, type UnplacedEdit } from '@/lib/replanItinerary';
 import { retimeLegsFor } from '@/lib/importItinerary';
 import { opcoesDoDia } from '@/lib/importAlternativas';
 import { trackEvent } from '@/lib/kinuEvents';
+import { EVT_PREP_OPENED, trackUmaVezPorDia } from '@/lib/usoEventos';
 import { addCatalogActivityToDay, applyTripPlannedCostDelta, calculateTripProgress } from '@/lib/tripItineraryOps';
 import { itemKindOf, trackTripActivated, trackTripItemConfirmed } from '@/lib/tripEvents';
 import { activateDraft } from '@/lib/activateDraft';
@@ -202,6 +203,12 @@ const Viagens = ({ tripId, onExit }: ViagensProps = {}) => {
       clearPendingNavigation();
     }
   }, [pendingNavigation, selectedTrip, clearPendingNavigation]);
+
+  // Régua do beta: "abriu a preparação". Uma vez por dia por viagem.
+  const prepTripId = selectedTrip?.id ? String(selectedTrip.id) : '';
+  useEffect(() => {
+    if (activeTab === 'preparacao' && prepTripId) trackUmaVezPorDia(EVT_PREP_OPENED, prepTripId, 'aba');
+  }, [activeTab, prepTripId]);
 
   // Feed trip context to KINU AI when selected trip changes
   useEffect(() => {

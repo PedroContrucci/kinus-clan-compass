@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { duracaoLegivel, destaqueDoDia, diaDeHoje, linhaHoje, mapaUrl } from '@/lib/hoje';
 import { setItemDone, type StoredTrip } from '@/lib/tripStore';
+import { EVT_TODAY_OPENED, trackUmaVezPorDia } from '@/lib/usoEventos';
 
 interface Props { trip: StoredTrip; onOpen: () => void; agora?: Date; /** Dentro de uma bolha do chat: já aberto, sem a linha-botão e sem a borda de cima. */ embutido?: boolean }
 
@@ -32,6 +33,13 @@ export const HojeCard = ({ trip, onOpen, agora, embutido = false }: Props) => {
   };
 
   const hoje = diaDeHoje(trip, now);
+  // Régua do beta: "viu o dia de hoje". Conta quando o conteúdo está à vista, uma vez por dia e por fonte.
+  const diaN = hoje?.n ?? 0;
+  useEffect(() => {
+    if (!diaN || !(embutido || aberto)) return;
+    trackUmaVezPorDia(EVT_TODAY_OPENED, String(trip.id), embutido ? 'conversa' : 'inicio', { day: diaN }, now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` muda a cada minuto; a guarda é por dia (`dia`).
+  }, [diaN, embutido, aberto, trip.id, dia]);
   if (!hoje) return null;
   const { n, itens } = hoje;
   const destaque = destaqueDoDia(itens, now);

@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useCallback, useRef, useEff
 import { KinuMessage, KinuTripContext, KinuInsight, EMERGENCY_KEYWORDS, ProposedAction, ProposedActionType, TripPhase, KinuTodayStop } from "@/types/kinuAI";
 import { curatedCoordOf, resolveHotelCoord } from "@/lib/routeCoords";
 import { trackEvent } from "@/lib/kinuEvents";
+import { trackPergunta } from "@/lib/usoEventos";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { CURATED_CITIES } from "@/lib/curatedCities";
@@ -390,6 +391,11 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
 
     setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
+    // Régua do beta: "perguntou ao agente". Só a ordem e se havia viagem; o texto não vai.
+    trackPergunta(
+      messages.filter((m) => m.role === "user").length + 1,
+      Boolean(tripContext?.tripId || (chosenTripId && chosenTripId !== NO_TRIP)),
+    );
 
     try {
       const history = messages.map(m => ({
