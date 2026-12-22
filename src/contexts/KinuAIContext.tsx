@@ -22,7 +22,7 @@ import { trackTripCreated } from "@/lib/tripEvents";
 import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
 import { tripContextFromTrip } from "@/lib/tripContext";
-import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, resolverPedidoPainel, type VisaoId, type PedidoPainel } from "@/lib/visoes";
+import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, resolverPedidoPainel, type VisaoId, type PedidoPainel, type AbaDaViagem } from "@/lib/visoes";
 
 export interface KinuActionHandlers {
   trocar_atividade?: (params: { dia: number; atividade_atual: string; nova_atividade: string }) => string | null | Promise<string | null>;
@@ -295,6 +295,8 @@ interface KinuAIContextType {
   chooseTrip: (id: string) => void;
   /** M36a: publica na conversa o painel de uma visão (hoje/voo), sem chamar o modelo. */
   publicarPainel: (visao: VisaoId) => void;
+  /** M42a: um painel da conversa pede para abrir uma aba da viagem (a tela clássica). */
+  abrirAba: (aba: AbaDaViagem, tripId: string) => void;
 }
 
 
@@ -588,6 +590,13 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
     setPendingNavigation(null);
   }, []);
 
+  // M42a: mesmo caminho do `navegar_para`, com a viagem dita pelo painel.
+  const abrirAba = useCallback((aba: AbaDaViagem, tripId: string) => {
+    if (!tripId) return;
+    setPendingNavigation({ destino: aba, ts: Date.now(), tripId });
+    setIsOpen(false);
+  }, []);
+
   const clearWizardPrefill = useCallback(() => {
     setWizardPrefill(null);
   }, []);
@@ -874,6 +883,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         chosenTripId,
         chooseTrip,
         publicarPainel,
+        abrirAba,
       }}
     >
       {children}

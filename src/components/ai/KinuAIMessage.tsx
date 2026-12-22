@@ -47,7 +47,7 @@ function describeAction(action: ProposedAction): string {
 
 export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
   const isUser = message.role === "user";
-  const { applyProposedAction, dismissProposedAction } = useKinuAI();
+  const { applyProposedAction, dismissProposedAction, abrirAba } = useKinuAI();
 
   return (
     <motion.div
@@ -80,7 +80,7 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
           return (
             <>
               <p className="mt-2 text-[11px] text-muted-foreground">consultei: {v.rotulo}</p>
-              {!message.painel.semCaixa && <v.Painel tripId={message.painel.params.tripId} dia={message.painel.params.dia} />}
+              {!message.painel.semCaixa && <v.Painel tripId={message.painel.params.tripId} dia={message.painel.params.dia} onAbrirAba={abrirAba ? (aba) => abrirAba(aba, message.painel!.params!.tripId!) : undefined} />}
             </>
           );
         })()}

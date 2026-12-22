@@ -118,7 +118,7 @@ describe('M36c', () => {
     ir('/assistente');
     const s = await screen.findByTestId('sugestoes-vazio');
     const nomes = within(s).getAllByRole('button').map((b) => b.textContent);
-    expect(nomes).toEqual(['📍 Meu dia de hoje', '✈️ Meu voo', '💰 Meu orçamento']);
+    expect(nomes).toEqual(['📍 Meu dia de hoje', '✈️ Meu voo', '💰 Meu orçamento', '✅ Minha preparação']); // M42a: quarto atalho
     fireEvent.click(botao(/Meu dia de hoje/));
     await waitFor(() => expect(screen.getByTestId('hoje-card')).toBeTruthy());
   });

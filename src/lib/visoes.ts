@@ -4,15 +4,19 @@ import { createElement, type ReactElement } from 'react';
 import { format } from 'date-fns';
 import { diaDeHoje, diaDoRoteiro, duracaoLegivel, linhaHoje } from '@/lib/hoje';
 import { linhaFinanceiro, razaoBreakdown, razaoLines, razaoTotals } from '@/lib/razaoLines';
-import { formatTileBRL } from '@/lib/tripScope';
+import { destinationRules, formatTileBRL, scopeChecklist, type DestinationRules } from '@/lib/tripScope';
+import { prontidao } from '@/lib/roteiroBlocks';
+import type { ChecklistItem } from '@/types/trip';
 import { flightChoiceLine, pendingFlightLine, pendingFlightQuote, pickBest, explainPick } from '@/lib/flightRanking';
 import { analysisSummary } from '@/lib/cockpitLines';
 import { airfarePaxOf } from '@/lib/pax';
 import { kinuDidLines } from '@/lib/onboardingFlow';
 import { ACTIVE } from '@/lib/inicioTrips';
-import { PainelHoje, PainelVoo, PainelOrcamento, PainelDia } from '@/components/ai/PainelVisao';
+import { PainelHoje, PainelVoo, PainelOrcamento, PainelDia, PainelPreparacao } from '@/components/ai/PainelVisao';
 
-export type VisaoId = 'hoje' | 'voo' | 'orcamento' | 'dia';
+export type VisaoId = 'hoje' | 'voo' | 'orcamento' | 'dia' | 'preparacao';
+/** Abas da viagem que um painel pode pedir para abrir. */
+export type AbaDaViagem = 'painel' | 'roteiro' | 'financeiro' | 'preparacao';
 export interface PainelRef { visao: VisaoId; params?: { tripId?: string; dia?: number } }
 
 export interface Visao<D> {
@@ -22,7 +26,7 @@ export interface Visao<D> {
   rotulo: string;
   ler: (trip: any, params: Record<string, unknown>, agora: Date) => D | null; // eslint-disable-line @typescript-eslint/no-explicit-any
   texto: (dados: D | null) => string;
-  Painel: (p: { tripId: string; agora?: Date; dia?: number }) => ReactElement;
+  Painel: (p: { tripId: string; agora?: Date; dia?: number; onAbrirAba?: (aba: AbaDaViagem) => void }) => ReactElement;
   /** false = só há uma frase a dizer: a mensagem mostra o texto sem a caixa do painel. */
   temCaixa: (dados: D | null) => boolean;
 }
@@ -126,7 +130,40 @@ export const visaoDia: Visao<DadosDia> = {
   temCaixa: (d) => !!d && d.ok && d.itens.length > 0,
 };
 
-export const VISOES = { hoje: visaoHoje, voo: visaoVoo, orcamento: visaoOrcamento, dia: visaoDia } as const;
+export interface DadosPreparacao { pct: number; done: number; total: number; prontos: number; itens: number; linha: string }
+
+export const TEXTO_PREP_SEM_CHECKLIST = 'Esta viagem ainda não tem checklist';
+
+/**
+ * Checklist à vista: o gravado, recortado pelas regras do destino. É a MESMA conta da aba Preparação
+ * (Viagens.tsx): item escondido pelas regras não aparece nem entra no contador.
+ */
+export function checklistVisivel(trip: any): { rules: DestinationRules; itens: ChecklistItem[] } { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const rules = destinationRules(trip);
+  const scoped = scopeChecklist(Array.isArray(trip?.checklist) ? trip.checklist : [], rules);
+  const hidden = new Set(scoped.hiddenIds);
+  return { rules, itens: scoped.items.filter((i) => !hidden.has(i.id)) };
+}
+
+/** M42a — "se preparar" na conversa. Mesmas fontes da aba: prontidao (reservas) e o checklist recortado. */
+export const visaoPreparacao: Visao<DadosPreparacao> = {
+  id: 'preparacao',
+  titulo: 'preparacao',
+  rotulo: 'preparação',
+  ler: (trip) => {
+    const r = prontidao(trip);
+    const { itens } = checklistVisivel(trip);
+    const prontos = itens.filter((i) => i.checked).length;
+    const reservas = `${r.done} de ${r.total} ${r.total === 1 ? 'reserva confirmada' : 'reservas confirmadas'}`;
+    const check = itens.length > 0 ? `Checklist: ${prontos} de ${itens.length} prontos` : TEXTO_PREP_SEM_CHECKLIST;
+    return { pct: r.pct, done: r.done, total: r.total, prontos, itens: itens.length, linha: `Prontidão ${r.pct}% · ${reservas} · ${check}.` };
+  },
+  texto: (d) => d?.linha ?? TEXTO_SEM_VIAGEM,
+  Painel: (p) => createElement(PainelPreparacao, p),
+  temCaixa: (d) => d !== null,
+};
+
+export const VISOES = { hoje: visaoHoje, voo: visaoVoo, orcamento: visaoOrcamento, dia: visaoDia, preparacao: visaoPreparacao } as const;
 
 export type PedidoPainel = { dia?: number; quando?: string };
 

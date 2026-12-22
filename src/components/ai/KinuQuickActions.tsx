@@ -97,6 +97,7 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
     if (hojeCaiNaViagem(painelTrip, agoraChip)) painelChips.push({ id: 'painel-hoje', icon: '📍', label: 'Meu dia de hoje', visao: 'hoje' });
     painelChips.push({ id: 'painel-voo', icon: '✈️', label: 'Meu voo', visao: 'voo' });
     painelChips.push({ id: 'painel-orcamento', icon: '💰', label: 'Meu orçamento', visao: 'orcamento' });
+    painelChips.push({ id: 'painel-preparacao', icon: '✅', label: 'Minha preparação', visao: 'preparacao' });
   }
   if (visibleActions.length === 0 && painelChips.length === 0) return null;
 

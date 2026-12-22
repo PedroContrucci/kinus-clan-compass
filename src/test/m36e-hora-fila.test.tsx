@@ -69,9 +69,9 @@ describe('fila de atalhos', () => {
   it('em curso sem tela: atalhos da viagem, da fase e chips de viagem; sem "Planejar viagem"/"Destino barato"', async () => {
     await rio(); await lis(); render(<KinuAIProvider><Host /></KinuAIProvider>);
     const f = fila();
-    expect(f.slice(0, 3)).toEqual(['Meu dia de hoje', 'Meu voo', 'Meu orçamento']);
-    expect(f.slice(3, 9)).toEqual(['O que fazer agora?', 'Choveu — e agora?', 'Perto de mim', 'Indicar este lugar', 'Ajusta o resto do dia', 'Emergência']);
-    expect(f.slice(9)).toEqual(['Rio de Janeiro 04–07/dez', 'Lisboa (rascunho)', 'Pergunta geral']);
+    expect(f.slice(0, 4)).toEqual(['Meu dia de hoje', 'Meu voo', 'Meu orçamento', 'Minha preparação']); // M42a: quarto atalho
+    expect(f.slice(4, 10)).toEqual(['O que fazer agora?', 'Choveu — e agora?', 'Perto de mim', 'Indicar este lugar', 'Ajusta o resto do dia', 'Emergência']);
+    expect(f.slice(10)).toEqual(['Rio de Janeiro 04–07/dez', 'Lisboa (rascunho)', 'Pergunta geral']);
     expect(f).not.toContain('Planejar viagem'); expect(f).not.toContain('Destino barato');
   });
   it('escolhida no chip: atalhos da viagem + fase dela, sem chips de escolha', async () => {

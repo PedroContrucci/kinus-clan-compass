@@ -1,8 +1,10 @@
 // M36a — painéis das visões dentro da conversa. Releem a viagem do store (Feito grava e redesenha); sem conta própria.
 import { useEffect, useState } from 'react';
-import { getTrip, subscribeTrips } from '@/lib/tripStore';
+import { getTrip, subscribeTrips, updateTrip } from '@/lib/tripStore';
 import { HojeCard } from '@/components/hoje/HojeCard';
-import { VISOES } from '@/lib/visoes';
+import { VISOES, checklistVisivel, type AbaDaViagem } from '@/lib/visoes';
+import { ChecklistBlocks, DestinationRulesBlock } from '@/components/viagens/TripScopeBlocks';
+import { EVT_PREP_OPENED, trackUmaVezPorDia } from '@/lib/usoEventos';
 import { formatTileBRL } from '@/lib/tripScope';
 
 function useViagem(tripId: string) {
@@ -69,3 +71,48 @@ export const PainelDia = ({ tripId, dia, agora }: { tripId: string; dia?: number
     </ul>
   );
 };
+
+/**
+ * M42a — preparação na conversa. Os mesmos blocos da aba (regras do destino, checklist por categoria),
+ * com o toque de "feito" gravando pelo caminho normal. Bagagem e guia ficam na aba.
+ */
+export const PainelPreparacao = ({ tripId, agora, onAbrirAba }: { tripId: string; agora?: Date; onAbrirAba?: (aba: AbaDaViagem) => void }) => {
+  const trip = useViagem(tripId);
+  const existe = Boolean(trip);
+  useEffect(() => {
+    if (existe) trackUmaVezPorDia(EVT_PREP_OPENED, String(tripId), 'conversa', {}, agora ?? new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a guarda é por dia; `agora` só existe em teste.
+  }, [tripId, existe]);
+  if (!trip) return null;
+  const d = VISOES.preparacao.ler(trip, {}, agora ?? new Date());
+  if (!d) return null;
+  const { rules, itens } = checklistVisivel(trip);
+  // Mesmo gesto da aba: inverte o `checked` do disco, não o da tela.
+  const marcar = (itemId: string) => {
+    updateTrip(tripId, (t) => {
+      const atual = { ...t };
+      const item = Array.isArray(atual.checklist) ? atual.checklist.find((i: { id: string }) => i.id === itemId) : undefined;
+      if (item) item.checked = !item.checked;
+      return atual;
+    });
+  };
+  return (
+    <div data-testid="painel-preparacao" className="mt-2 space-y-2">
+      <div className="rounded-xl border border-border px-3 py-2">
+        <p className="flex justify-between text-sm text-foreground"><span>Prontidão</span><span className="tabular-nums">{d.pct}%</span></p>
+        <p className="text-xs text-muted-foreground">{d.done} de {d.total} {d.total === 1 ? 'reserva confirmada' : 'reservas confirmadas'} · voo, hotel e o que exige reserva</p>
+      </div>
+      <DestinationRulesBlock rules={rules} />
+      {itens.length > 0 && (
+        <div>
+          <p className="mb-1 text-xs text-muted-foreground" data-testid="prep-contador">Checklist · {d.prontos} de {d.itens} prontos</p>
+          <ChecklistBlocks items={itens} onToggle={marcar} />
+        </div>
+      )}
+      {onAbrirAba && (
+        <button type="button" onClick={() => onAbrirAba('preparacao')} className="min-h-[44px] text-sm text-primary">Abrir a preparação completa</button>
+      )}
+    </div>
+  );
+};
+

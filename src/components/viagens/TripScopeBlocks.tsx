@@ -100,7 +100,7 @@ export function ChecklistBlocks({ items, onToggle }: { items: ChecklistItem[]; o
                   <button
                     key={item.id}
                     onClick={() => onToggle(item.id)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-colors ${
                       item.checked ? 'bg-[#10b981]/10' : 'bg-[#0f172a]'
                     }`}
                   >
