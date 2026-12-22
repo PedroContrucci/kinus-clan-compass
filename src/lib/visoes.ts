@@ -12,7 +12,8 @@ import { analysisSummary } from '@/lib/cockpitLines';
 import { airfarePaxOf } from '@/lib/pax';
 import { kinuDidLines } from '@/lib/onboardingFlow';
 import { ACTIVE } from '@/lib/inicioTrips';
-import { PainelHoje, PainelVoo, PainelOrcamento, PainelDia, PainelPreparacao } from '@/components/ai/PainelVisao';
+import { PainelBlocos } from '@/components/ai/PainelVisao';
+import { getTrip } from '@/lib/tripStore';
 
 export type VisaoId = 'hoje' | 'voo' | 'orcamento' | 'dia' | 'preparacao';
 /** Abas da viagem que um painel pode pedir para abrir. */
@@ -41,7 +42,7 @@ export const visaoHoje: Visao<{ linha: string }> = {
   rotulo: 'hoje',
   ler: (trip, _p, agora) => { const linha = linhaHoje(trip, agora); return linha ? { linha } : null; },
   texto: (d) => d?.linha ?? TEXTO_HOJE_FORA,
-  Painel: (p) => createElement(PainelHoje, p),
+  Painel: (p) => createElement(PainelBlocos, { ...p, visao: 'hoje' }),
   temCaixa: (d) => d !== null,
 };
 
@@ -74,7 +75,7 @@ export const visaoVoo: Visao<DadosVoo> = {
     return { estado: 'sem', linhas: [TEXTO_VOO_SEM] };
   },
   texto: (d) => (d ? d.linhas.join('\n') : TEXTO_VOO_SEM),
-  Painel: (p) => createElement(PainelVoo, p),
+  Painel: (p) => createElement(PainelBlocos, { ...p, visao: 'voo' }),
   temCaixa: (d) => !!d && d.estado !== 'sem' && d.estado !== 'estimado',
 };
 
@@ -100,7 +101,7 @@ export const visaoOrcamento: Visao<DadosOrcamento> = {
   },
   // Disponível com o MESMO formato do tile (formatTileBRL: negativo vira "-R$ …").
   texto: (d) => (d ? `${d.linha} · Disponível ${formatTileBRL(d.disponivel)}` : TEXTO_SEM_VIAGEM),
-  Painel: (p) => createElement(PainelOrcamento, p),
+  Painel: (p) => createElement(PainelBlocos, { ...p, visao: 'orcamento' }),
   temCaixa: (d) => d !== null,
 };
 
@@ -126,7 +127,7 @@ export const visaoDia: Visao<DadosDia> = {
     const k = d.itens.length;
     return `Dia ${d.n} de ${d.m}${d.data ? ` · ${d.data}` : ''} · ${k === 0 ? 'sem itens' : k === 1 ? '1 item' : `${k} itens`}.`;
   },
-  Painel: (p) => createElement(PainelDia, p),
+  Painel: (p) => createElement(PainelBlocos, { ...p, visao: 'dia' }),
   temCaixa: (d) => !!d && d.ok && d.itens.length > 0,
 };
 
@@ -159,11 +160,26 @@ export const visaoPreparacao: Visao<DadosPreparacao> = {
     return { pct: r.pct, done: r.done, total: r.total, prontos, itens: itens.length, linha: `Prontidão ${r.pct}% · ${reservas} · ${check}.` };
   },
   texto: (d) => d?.linha ?? TEXTO_SEM_VIAGEM,
-  Painel: (p) => createElement(PainelPreparacao, p),
+  Painel: (p) => createElement(PainelBlocos, { ...p, visao: 'preparacao' }),
   temCaixa: (d) => d !== null,
 };
 
 export const VISOES = { hoje: visaoHoje, voo: visaoVoo, orcamento: visaoOrcamento, dia: visaoDia, preparacao: visaoPreparacao } as const;
+
+/**
+ * M43a — texto vivo. O texto e a caixa de uma mensagem de painel, recalculados AGORA da viagem gravada.
+ * É o que impede o texto de dizer "0 de 10" em cima de um painel que já diz "2 de 10".
+ * `null` = a viagem não existe mais (quem chama fica com o que estava gravado na mensagem).
+ */
+export function painelVivo(ref: PainelRef | undefined, agora: Date = new Date()): { texto: string; temCaixa: boolean } | null {
+  const tripId = ref?.params?.tripId;
+  if (!ref || !tripId) return null;
+  const trip = getTrip(tripId);
+  if (!trip) return null;
+  const v = VISOES[ref.visao];
+  const dados = v.ler(trip, { dia: ref.params?.dia }, agora);
+  return { texto: v.texto(dados as never), temCaixa: v.temCaixa(dados as never) };
+}
 
 export type PedidoPainel = { dia?: number; quando?: string };
 

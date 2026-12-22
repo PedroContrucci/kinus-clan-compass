@@ -4,7 +4,8 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useKinuAI } from "@/contexts/KinuAIContext";
 import { describeTravelers } from "@/lib/destinationPicker";
-import { VISOES } from "@/lib/visoes";
+import { VISOES, painelVivo } from "@/lib/visoes";
+import { useViagem } from "@/hooks/useViagem";
 import { renderInlineMd } from "@/lib/inlineMd";
 import { importCardLines, type ImportAgentParams } from "@/lib/importAgent";
 
@@ -48,6 +49,11 @@ function describeAction(action: ProposedAction): string {
 export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
   const isUser = message.role === "user";
   const { applyProposedAction, dismissProposedAction, abrirAba } = useKinuAI();
+  // M43a — texto vivo: a mensagem de painel relê a viagem a cada mudança, e o texto anda junto com o painel.
+  useViagem(!isUser && message.painel?.params?.tripId ? message.painel.params.tripId : "");
+  const vivo = !isUser ? painelVivo(message.painel) : null;
+  const texto = vivo ? vivo.texto : message.content;
+  const semCaixa = vivo ? !vivo.temCaixa : message.painel?.semCaixa;
 
   return (
     <motion.div
@@ -72,7 +78,7 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
         )}
 
         <p className="text-sm whitespace-pre-wrap leading-relaxed">
-          {isUser ? message.content : renderInlineMd(message.content)}
+          {isUser ? message.content : renderInlineMd(texto)}
         </p>
 
         {!isUser && message.painel?.params?.tripId && (() => {
@@ -80,7 +86,7 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
           return (
             <>
               <p className="mt-2 text-[11px] text-muted-foreground">consultei: {v.rotulo}</p>
-              {!message.painel.semCaixa && <v.Painel tripId={message.painel.params.tripId} dia={message.painel.params.dia} onAbrirAba={abrirAba ? (aba) => abrirAba(aba, message.painel!.params!.tripId!) : undefined} />}
+              {!semCaixa && <v.Painel tripId={message.painel.params.tripId} dia={message.painel.params.dia} onAbrirAba={abrirAba ? (aba) => abrirAba(aba, message.painel!.params!.tripId!) : undefined} />}
             </>
           );
         })()}

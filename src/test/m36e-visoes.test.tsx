@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // M36e — visões orçamento e dia. Caminho real: provider → toque/pergunta (invoke simulado) → texto na tela. Relógio simulado.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 const sb = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: sb.invoke } } }));
 vi.mock('@/lib/kinuAuthHeader', () => ({ kinuAuthHeaders: async () => ({}) }));
@@ -65,7 +65,10 @@ describe('orçamento', () => {
     for (const [k, rot] of [['orcamento', 'Orçamento'], ['planejado', 'Planejado (a confirmar)'], ['confirmado', 'Confirmado'], ['disponivel', 'Disponível']] as const) {
       expect(painel).toContain(rot + tile(k));
     }
-    for (const b of razaoBreakdown(lines, 'planned')) expect(painel).toContain(`${b.label}R$ ${b.value.toLocaleString('pt-BR')}`);
+    // M43a: as categorias viraram o bloco seguinte, recolhido numa linha; abrem com um toque.
+    await act(async () => { fireEvent.click(within(screen.getByTestId('painel-orcamento')).getByRole('button', { name: /Por categoria/ })); });
+    const aberto = screen.getByTestId('painel-orcamento').textContent!;
+    for (const b of razaoBreakdown(lines, 'planned')) expect(aberto).toContain(`${b.label}R$ ${b.value.toLocaleString('pt-BR')}`);
     expect(painel).toContain(analysisSummary(t));
     const r2 = render(<PainelResumo trip={t} onNavigateTab={() => {}} />);
     expect(r2.getByTestId('painel-resumo-financeiro').textContent).toContain(linhaFinanceiro(t));

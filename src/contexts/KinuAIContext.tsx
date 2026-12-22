@@ -22,7 +22,7 @@ import { trackTripCreated } from "@/lib/tripEvents";
 import { composeDraft } from "@/lib/composeTrip";
 import { getAllCities } from "@/data/destinationCatalog";
 import { tripContextFromTrip } from "@/lib/tripContext";
-import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, resolverPedidoPainel, type VisaoId, type PedidoPainel, type AbaDaViagem } from "@/lib/visoes";
+import { VISOES, TEXTO_SEM_VIAGEM, viagemDosAtalhos, resolverPedidoPainel, painelVivo, type VisaoId, type PedidoPainel, type AbaDaViagem } from "@/lib/visoes";
 
 export interface KinuActionHandlers {
   trocar_atividade?: (params: { dia: number; atividade_atual: string; nova_atividade: string }) => string | null | Promise<string | null>;
@@ -400,9 +400,10 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
     );
 
     try {
+      // M43a: mensagem de painel vai ao modelo com o texto de AGORA, não com o da hora em que abriu.
       const history = messages.map(m => ({
         role: m.role,
-        content: m.content,
+        content: m.painel ? (painelVivo(m.painel)?.texto ?? m.content) : m.content,
       }));
 
       // C.6: o estado da conta vai em TODA chamada. Com 2+ viagens e nenhuma escolhida,
