@@ -5,6 +5,9 @@ import { ptBR } from "date-fns/locale";
 import { useKinuAI } from "@/contexts/KinuAIContext";
 import { describeTravelers } from "@/lib/destinationPicker";
 import { VISOES, painelVivo } from "@/lib/visoes";
+import { BLOCOS, composicaoDeAbertura } from "@/lib/blocos";
+import { PainelBlocos } from "@/components/ai/PainelVisao";
+import { getTrip } from "@/lib/tripStore";
 import { useViagem } from "@/hooks/useViagem";
 import { renderInlineMd } from "@/lib/inlineMd";
 import { importCardLines, type ImportAgentParams } from "@/lib/importAgent";
@@ -81,7 +84,20 @@ export function KinuAIMessage({ message, larga = false }: KinuAIMessageProps) {
           {isUser ? message.content : renderInlineMd(texto)}
         </p>
 
-        {!isUser && message.painel?.params?.tripId && (() => {
+        {!isUser && message.painel?.params?.tripId && message.painel.visao === 'abertura' && (() => {
+          // M43c — abertura: a composição é a de AGORA (a fase da viagem muda), e "consultei:" lista os blocos à vista.
+          const tripId = message.painel.params.tripId;
+          const viagem = getTrip(tripId);
+          const vivos = viagem ? composicaoDeAbertura(viagem, new Date()) : [];
+          if (vivos.length === 0) return null;
+          return (
+            <>
+              <p className="mt-2 text-[11px] text-muted-foreground">consultei: {vivos.map((b) => BLOCOS[b.tipo].titulo.toLowerCase()).join(' · ')}</p>
+              <PainelBlocos tripId={tripId} abertura onAbrirAba={abrirAba ? (aba) => abrirAba(aba, tripId) : undefined} />
+            </>
+          );
+        })()}
+        {!isUser && message.painel?.params?.tripId && message.painel.visao !== 'abertura' && (() => {
           const v = VISOES[message.painel.visao];
           return (
             <>

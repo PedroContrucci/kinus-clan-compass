@@ -174,6 +174,9 @@ export function scopeChecklist(items: ChecklistItem[], rules: DestinationRules):
   if (!rules.international) INTERNATIONAL_ONLY_CHECKLIST_IDS.forEach((id) => hidden.add(id));
   if (rules.visaRequired !== true) hidden.add('doc-2');
   if (rules.vaccineRequired !== true) hidden.add('pre-1');
+  // Decisão de 22/12 (2B): reserva tem UMA verdade — a confirmação do voo, do hotel e dos itens da viagem
+  // (prontidão). A categoria marcada à mão dizia "Voo confirmado" com a prontidão em "0 de 6 reservas".
+  items.filter((i) => i.category === 'reservas').forEach((i) => hidden.add(i.id));
 
   const label = (i: ChecklistItem): string => {
     switch (i.id) {

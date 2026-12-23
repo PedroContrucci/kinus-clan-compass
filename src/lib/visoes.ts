@@ -14,11 +14,13 @@ import { kinuDidLines } from '@/lib/onboardingFlow';
 import { ACTIVE } from '@/lib/inicioTrips';
 import { PainelBlocos } from '@/components/ai/PainelVisao';
 import { getTrip } from '@/lib/tripStore';
+import { composicaoDeAbertura, tituloDeAbertura } from '@/lib/blocos';
 
 export type VisaoId = 'hoje' | 'voo' | 'orcamento' | 'dia' | 'preparacao';
 /** Abas da viagem que um painel pode pedir para abrir. */
 export type AbaDaViagem = 'painel' | 'roteiro' | 'financeiro' | 'preparacao';
-export interface PainelRef { visao: VisaoId; params?: { tripId?: string; dia?: number } }
+/** 'abertura' (M43c) não é uma visão do registro: é a composição que a máquina monta ao entrar no modo assistente. */
+export interface PainelRef { visao: VisaoId | 'abertura'; params?: { tripId?: string; dia?: number } }
 
 export interface Visao<D> {
   id: VisaoId;
@@ -176,6 +178,7 @@ export function painelVivo(ref: PainelRef | undefined, agora: Date = new Date())
   if (!ref || !tripId) return null;
   const trip = getTrip(tripId);
   if (!trip) return null;
+  if (ref.visao === 'abertura') return { texto: tituloDeAbertura(trip, agora), temCaixa: composicaoDeAbertura(trip, agora).length > 0 };
   const v = VISOES[ref.visao];
   const dados = v.ler(trip, { dia: ref.params?.dia }, agora);
   return { texto: v.texto(dados as never), temCaixa: v.temCaixa(dados as never) };
@@ -222,5 +225,17 @@ export function viagemDosAtalhos(
   const id = ids.aberta ?? ids.escolhida ?? null;
   if (id) return trips.find((t) => t?.id === id) ?? null;
   const em = trips.filter((t) => ACTIVE.has(String(t?.status)) && hojeCaiNaViagem(t, agora));
-  return em.length === 1 ? em[0] : null;
+  if (em.length === 1) return em[0];
+  return em.length === 0 ? viagemUnica(trips, agora) : null;
+}
+
+/**
+ * M43c — a única viagem de que se pode estar falando: rascunho ou ativa, ainda não encerrada, e só ela.
+ * Com duas ou mais o KINU não assume (decisão de 20/10): devolve null e a tela oferece a escolha.
+ */
+export function viagemUnica(trips: any[], agora: Date): any | null { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+  const vivas = trips.filter((t) => t?.destination && ['draft', 'active', 'ongoing'].includes(String(t?.status))
+    && !(typeof t?.endDate === 'string' && t.endDate.length >= 10 && t.endDate.slice(0, 10) < hoje));
+  return vivas.length === 1 ? vivas[0] : null;
 }

@@ -113,14 +113,16 @@ describe('M36c', () => {
     expect(screen.queryByRole('button', { name: /Meu dia de hoje/ })).toBeNull();
   });
 
-  it('h. conversa vazia COM viagem em curso hoje: "Meu dia de hoje", "Meu voo" e "Meu orçamento" primeiro, sem as de roteiro', async () => {
+  it('h. COM viagem em curso hoje o assistente já abre nela (M43c): painel de abertura com o dia de hoje aberto, e os atalhos na fila', async () => {
     await mk('rio'); gravarModo('assistente');
     ir('/assistente');
-    const s = await screen.findByTestId('sugestoes-vazio');
-    const nomes = within(s).getAllByRole('button').map((b) => b.textContent);
-    expect(nomes).toEqual(['📍 Meu dia de hoje', '✈️ Meu voo', '💰 Meu orçamento', '✅ Minha preparação']); // M42a: quarto atalho
-    fireEvent.click(botao(/Meu dia de hoje/));
-    await waitFor(() => expect(screen.getByTestId('hoje-card')).toBeTruthy());
+    // M43c: em vez da conversa vazia com quatro botões, a abertura montada por regra — sem modelo.
+    const abertura = await screen.findByTestId('painel-abertura');
+    expect(screen.queryByTestId('sugestoes-vazio')).toBeNull();
+    expect(within(abertura).getByTestId('hoje-card')).toBeTruthy();
+    expect(tela()).toContain('Seu dia de hoje:');
+    const nomes = within(screen.getByTestId('atalhos')).getAllByRole('button').map((b) => b.textContent);
+    expect(nomes.slice(0, 4)).toEqual(['📍Meu dia de hoje', '✈️Meu voo', '💰Meu orçamento', '✅Minha preparação']);
   });
 
   it('i. "Voltar ao assistente": só em tela clássica com modo assistente; à esquerda, acima da barra de abas', async () => {

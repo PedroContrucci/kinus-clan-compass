@@ -53,9 +53,10 @@ describe('M36d', () => {
   });
 
   const tela = (): string => { const r = render(<MemoryRouter><KinuAIProvider><KinuAIChatTela /></KinuAIProvider></MemoryRouter>); return r.container.textContent ?? ''; };
-  it('c) saudação: em curso → nova; sem viagem → antiga', async () => {
+  it('c) entrada: em curso → abertura da máquina (M43c); sem viagem → saudação antiga', async () => {
     await mk('em', { status: 'active', destination: 'Lisboa' });
-    expect(tela()).toContain('Você está em viagem: Lisboa, dia 2 de 6. Toque num atalho ou pergunte.');
+    // M43c: a saudação "Você está em viagem…" deu lugar à abertura, com o mesmo fato (dia 2 de 6) e o painel.
+    expect(tela()).toContain('dia 2 de 6. Seu dia de hoje:');
     cleanup(); clearTrips();
     expect(tela()).toContain('pra onde você tá indo?');
   });

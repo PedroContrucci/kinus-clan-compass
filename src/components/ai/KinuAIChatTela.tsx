@@ -9,17 +9,27 @@ import { KinuEmergencyActions } from "./KinuEmergencyActions";
 import { KinuTypingIndicator } from "./KinuTypingIndicator";
 import { SugestoesVazio } from "./SugestoesVazio";
 import { listTrips } from "@/lib/tripStore";
-import { saudacaoEmViagem } from "@/lib/visoes";
+import { saudacaoEmViagem, viagemDosAtalhos } from "@/lib/visoes";
 import { abrirFeedback, gravarModo } from "@/lib/modoApp";
 
 export function KinuAIChatTela() {
-  const { messages, isLoading, sendMessage, clearMessages, isEmergencyMode, tripContext, setIsOpen } = useKinuAI();
+  const { messages, isLoading, sendMessage, clearMessages, isEmergencyMode, tripContext, setIsOpen, chosenTripId, abrirViagem } = useKinuAI();
   const navigate = useNavigate();
   const [input, setInput] = useState("");
   const fim = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { fim.current?.scrollIntoView?.({ behavior: "smooth" }); }, [messages, isLoading]);
+
+  // M43c: conversa vazia e uma viagem só (a aberta, a escolhida ou a única da conta) → o assistente já abre nela.
+  // Com duas ou mais ele não assume: a tela oferece a escolha (SugestoesVazio).
+  const vazia = messages.length === 0;
+  useEffect(() => {
+    if (!vazia || isEmergencyMode) return;
+    const alvo = viagemDosAtalhos({ aberta: tripContext?.tripId, escolhida: chosenTripId }, listTrips(), new Date());
+    if (alvo?.id) abrirViagem(String(alvo.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dispara ao esvaziar a conversa, não a cada mudança de viagem
+  }, [vazia, isEmergencyMode]);
 
   const ajustar = (el: HTMLTextAreaElement) => { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 120)}px`; };
   const enviar = async (e: React.FormEvent) => {

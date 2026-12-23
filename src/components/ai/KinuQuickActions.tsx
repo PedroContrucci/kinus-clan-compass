@@ -3,6 +3,7 @@ import { tripContextFromTrip } from "@/lib/tripContext";
 import { listTrips } from "@/lib/tripStore";
 import { hojeCaiNaViagem, viagemDosAtalhos, type VisaoId } from "@/lib/visoes";
 import { openClaSuggest } from "@/components/cla/ClaSuggestHost";
+import { ACTIVE } from "@/lib/inicioTrips";
 
 interface KinuQuickActionsProps {
   disabled?: boolean;
@@ -94,7 +95,8 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
   const agoraChip = now;
   const painelChips: { id: string; icon: string; label: string; visao: VisaoId }[] = [];
   if (painelTrip) {
-    if (hojeCaiNaViagem(painelTrip, agoraChip)) painelChips.push({ id: 'painel-hoje', icon: '📍', label: 'Meu dia de hoje', visao: 'hoje' });
+    // M43c: a viagem dos atalhos agora pode ser um rascunho (a única da conta); "hoje" só existe em viagem ativa.
+    if (ACTIVE.has(String(painelTrip.status)) && hojeCaiNaViagem(painelTrip, agoraChip)) painelChips.push({ id: 'painel-hoje', icon: '📍', label: 'Meu dia de hoje', visao: 'hoje' });
     painelChips.push({ id: 'painel-voo', icon: '✈️', label: 'Meu voo', visao: 'voo' });
     painelChips.push({ id: 'painel-orcamento', icon: '💰', label: 'Meu orçamento', visao: 'orcamento' });
     painelChips.push({ id: 'painel-preparacao', icon: '✅', label: 'Minha preparação', visao: 'preparacao' });
@@ -102,18 +104,20 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
   if (visibleActions.length === 0 && painelChips.length === 0) return null;
 
   return (
-    <div className={`flex flex-wrap gap-2 px-4 py-3 border-[#334155] ${placement === 'top' ? 'border-b' : 'border-t'}`}>
+    <div data-testid="atalhos" className={`flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-3 border-[#334155] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${placement === 'top' ? 'border-b' : 'border-t'}`}>
       {painelChips.map((c) => (
         <button
           key={c.id}
           onClick={() => publicarPainel(c.visao)}
           disabled={disabled}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#334155] hover:bg-[#475569] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#334155] hover:bg-[#475569] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <span>{c.icon}</span>
           <span>{c.label}</span>
         </button>
       ))}
+      {/* M43c: à esquerda, o que abre painel na hora; depois do traço, o que vira pergunta ao agente. */}
+      {painelChips.length > 0 && visibleActions.length > 0 && <span aria-hidden className="shrink-0 h-5 w-px bg-[#475569]" />}
       {visibleActions.map((action) => (
         <button
           key={action.id}
@@ -125,7 +129,7 @@ export function KinuQuickActions({ disabled, placement = 'top' }: KinuQuickActio
                 : sendMessage(action.prompt)
           }
           disabled={disabled}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#334155] hover:bg-[#475569] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#334155] hover:bg-[#475569] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <span>{action.icon}</span>
           <span>{action.label}</span>

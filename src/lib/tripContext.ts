@@ -3,6 +3,16 @@
 import { format, differenceInDays, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { KinuTripContext } from '@/types/kinuAI';
+import { destinationRules, scopeChecklist } from '@/lib/tripScope';
+
+/** % do checklist que a pessoa VÊ (recortado pelas regras do destino) — o mesmo número da aba Preparação. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function checklistProgressOf(trip: any): number {
+  const lista = Array.isArray(trip?.checklist) ? trip.checklist : [];
+  const hidden = new Set(scopeChecklist(lista, destinationRules(trip)).hiddenIds);
+  const visiveis = lista.filter((i: { id: string }) => !hidden.has(i.id));
+  return Math.round((visiveis.filter((i: { checked?: boolean }) => i.checked).length / Math.max(1, visiveis.length)) * 100);
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function tripContextFromTrip(trip: any, activeTab?: string, agora: Date = new Date()): KinuTripContext {
@@ -20,7 +30,7 @@ export function tripContextFromTrip(trip: any, activeTab?: string, agora: Date =
         hotelName: trip.accommodation?.name,
         hotelNeighborhood: trip.accommodation?.neighborhood,
         jetLagSeverity: (trip as any).jetLagSeverity,
-        checklistProgress: Math.round(((trip.checklist || []).filter(i => i.checked).length / Math.max(1, (trip.checklist || []).length)) * 100),
+        checklistProgress: checklistProgressOf(trip),
         confirmedActivities: trip.days?.reduce((s, d) => s + d.activities.filter(a => a.status === 'confirmed').length, 0) || 0,
         totalActivities: trip.days?.reduce((s, d) => s + d.activities.length, 0) || 0,
         flightConfirmed: trip.flights?.outbound?.status === 'confirmed',

@@ -9,6 +9,8 @@
 import { VISOES, checklistVisivel, type AbaDaViagem, type VisaoId } from '@/lib/visoes';
 import { prontidao } from '@/lib/roteiroBlocks';
 import { rulesSummary } from '@/lib/tripScope';
+import { diaDeHoje } from '@/lib/hoje';
+import { ACTIVE } from '@/lib/inicioTrips';
 
 export type BlocoId =
   | 'hoje' | 'voo' | 'orcamento_resumo' | 'orcamento_linhas' | 'dia'
@@ -112,4 +114,60 @@ export function blocosComDado(refs: BlocoRef[], trip: any, agora: Date): BlocoRe
     vistos.add(chave);
     return BLOCOS[r.tipo].linha(trip, r, agora) !== null;
   });
+}
+
+// ── M43c — abertura do modo assistente ───────────────────────────────────────────────────────────
+// O que a pessoa vê ao entrar, antes de perguntar qualquer coisa. A composição é escolhida POR REGRA,
+// pela fase da viagem; nenhum modelo é chamado.
+
+export type FaseDaViagem = 'antes' | 'durante' | 'depois';
+
+const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dia10 = (v: unknown) => (typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : '');
+
+export function faseDaViagem(trip: any, agora: Date): FaseDaViagem {
+  // Rascunho é plano, não viagem acontecendo: mesmo com a data de hoje dentro, a fase é "antes".
+  if (ACTIVE.has(String(trip?.status)) && diaDeHoje(trip, agora)) return 'durante';
+  const fim = dia10(trip?.endDate);
+  return fim && fim < ymdLocal(agora) ? 'depois' : 'antes';
+}
+
+/** Dias de calendário até a partida; `null` sem data de ida. */
+export function diasAtePartir(trip: any, agora: Date): number | null {
+  const ini = dia10(trip?.startDate);
+  if (!ini) return null;
+  const [y, m, d] = ini.split('-').map(Number);
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  return Math.round((new Date(y, m - 1, d).getTime() - hoje.getTime()) / 86400000);
+}
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function intervalo(trip: any): string {
+  const [, sm, sd] = dia10(trip?.startDate).split('-');
+  const [, em, ed] = dia10(trip?.endDate).split('-');
+  if (!sd || !ed) return '';
+  return sm === em ? `${sd}–${ed}/${MESES[Number(em) - 1]}` : `${sd}/${MESES[Number(sm) - 1]}–${ed}/${MESES[Number(em) - 1]}`;
+}
+
+/** Os blocos da abertura, já sem os que não têm dado nesta viagem. */
+export function composicaoDeAbertura(trip: any, agora: Date): BlocoRef[] {
+  const fase = faseDaViagem(trip, agora);
+  const pedidos: BlocoRef[] =
+    fase === 'durante' ? [{ tipo: 'hoje' }, { tipo: 'orcamento_resumo' }, { tipo: 'checklist' }]
+    : fase === 'antes' ? [{ tipo: 'prontidao' }, { tipo: 'checklist' }, { tipo: 'orcamento_resumo' }, { tipo: 'voo' }]
+    : [{ tipo: 'orcamento_resumo' }];
+  return blocosComDado(pedidos, trip, agora);
+}
+
+/** A frase da abertura, toda da máquina: destino, datas e quanto falta. */
+export function tituloDeAbertura(trip: any, agora: Date): string {
+  const destino = String(trip?.destination ?? 'Sua viagem');
+  const quando = intervalo(trip);
+  const base = quando ? `${destino} · ${quando}` : destino;
+  const fase = faseDaViagem(trip, agora);
+  if (fase === 'durante') { const h = diaDeHoje(trip, agora)!; return `${base} · dia ${h.n} de ${h.m}. Seu dia de hoje:`; }
+  if (fase === 'depois') return `${base} · viagem encerrada.`;
+  const n = diasAtePartir(trip, agora);
+  const falta = n === null ? '' : n <= 0 ? ' · é hoje' : n === 1 ? ' · é amanhã' : ` · faltam ${n} dias`;
+  return `${base}${falta}. O que falta resolver:`;
 }

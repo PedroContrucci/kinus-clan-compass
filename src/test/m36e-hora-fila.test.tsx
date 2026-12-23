@@ -86,7 +86,9 @@ describe('fila de atalhos', () => {
     expect(fila()).toEqual(['Planejar viagem', 'Destino barato', 'Dicas gerais']);
     cleanup(); await lis(); em(7);
     render(<KinuAIProvider><Host /></KinuAIProvider>);
-    expect(fila()).toEqual(['Lisboa (rascunho)', 'Pergunta geral']);
+    // M43c: com UMA viagem na conta os atalhos já falam dela, sem escolha; os chips de escolha continuam depois.
+    expect(fila().slice(0, 3)).toEqual(['Meu voo', 'Meu orçamento', 'Minha preparação']);
+    expect(fila().slice(-2)).toEqual(['Lisboa (rascunho)', 'Pergunta geral']);
   });
   it('fase pela mesma função: primeiro dia, último dia = durante; dia seguinte ao fim = não', async () => {
     await rio();

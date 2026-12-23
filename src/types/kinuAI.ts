@@ -28,7 +28,7 @@ export interface KinuMessage {
   /** M37b: quantos nomes além dos listados. */
   naoVerificadosMais?: number;
   /** M36a: painel de uma visão (hoje/voo) desenhado sob o texto; redesenhado com o dado de agora. */
-  painel?: { visao: 'hoje' | 'voo' | 'orcamento' | 'dia' | 'preparacao'; params?: { tripId?: string; dia?: number }; semCaixa?: boolean };
+  painel?: { visao: 'hoje' | 'voo' | 'orcamento' | 'dia' | 'preparacao' | 'abertura'; params?: { tripId?: string; dia?: number }; semCaixa?: boolean };
 }
 
 /** Onde a viagem está no tempo — calculado da data de hoje, nunca guardado na viagem. */

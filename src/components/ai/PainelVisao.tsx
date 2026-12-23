@@ -5,7 +5,7 @@ import { updateTrip } from '@/lib/tripStore';
 import { useViagem } from '@/hooks/useViagem';
 import { HojeCard } from '@/components/hoje/HojeCard';
 import { VISOES, checklistVisivel, type AbaDaViagem, type VisaoId } from '@/lib/visoes';
-import { BLOCOS, COMPOSICOES_PRONTAS, blocosComDado, type BlocoRef } from '@/lib/blocos';
+import { BLOCOS, COMPOSICOES_PRONTAS, blocosComDado, composicaoDeAbertura, type BlocoRef } from '@/lib/blocos';
 import { ChecklistBlocks, DestinationRulesBlock } from '@/components/viagens/TripScopeBlocks';
 import { EVT_PREP_OPENED, trackUmaVezPorDia } from '@/lib/usoEventos';
 import { formatTileBRL } from '@/lib/tripScope';
@@ -153,13 +153,16 @@ const BlocoRecolhivel = ({ refBloco, linha, abertoDeInicio, children }: { refBlo
  * chega aberto e sem cabeçalho, e os seguintes vêm recolhidos. Sem `visao` (composição livre, M43b)
  * todos têm cabeçalho e só o primeiro abre. Bloco sem dado nesta viagem não aparece.
  */
-export const PainelBlocos = ({ tripId, agora, dia, visao, blocos, onAbrirAba }: {
-  tripId: string; agora?: Date; dia?: number; visao?: VisaoId; blocos?: BlocoRef[]; onAbrirAba?: (aba: AbaDaViagem) => void;
+export const PainelBlocos = ({ tripId, agora, dia, visao, blocos, abertura, onAbrirAba }: {
+  tripId: string; agora?: Date; dia?: number; visao?: VisaoId; blocos?: BlocoRef[];
+  /** M43c: a composição de entrada, escolhida por regra; chega recolhida para caber num olhar (só o dia de hoje abre). */
+  abertura?: boolean;
+  onAbrirAba?: (aba: AbaDaViagem) => void;
 }) => {
   const trip = useViagem(tripId);
   const pronta = visao ? COMPOSICOES_PRONTAS[visao] : null;
   const agoraV = agora ?? new Date();
-  const vivos = trip ? blocosComDado(pronta ? pronta.blocos({ dia }) : (blocos ?? []), trip, agoraV) : [];
+  const vivos = !trip ? [] : abertura ? composicaoDeAbertura(trip, agoraV) : blocosComDado(pronta ? pronta.blocos({ dia }) : (blocos ?? []), trip, agoraV);
   const preparou = vivos.some((b) => b.tipo === 'checklist');
   useEffect(() => {
     // Régua do beta: "se preparou" pela conversa = o checklist chegou à tela, em qualquer composição.
@@ -170,7 +173,7 @@ export const PainelBlocos = ({ tripId, agora, dia, visao, blocos, onAbrirAba }: 
   // Numa composição livre abre o primeiro bloco que TEM o que abrir (uma linha solta não conta).
   const primeiroQueAbre = vivos.findIndex((b) => BLOCOS[b.tipo].forma === 'corpo');
   return (
-    <div data-testid={visao ? `painel-${visao}` : 'painel-composto'} className="mt-2 space-y-2">
+    <div data-testid={abertura ? 'painel-abertura' : visao ? `painel-${visao}` : 'painel-composto'} className="mt-2 space-y-2">
       {vivos.map((b, i) => {
         const def = BLOCOS[b.tipo];
         const Corpo = CORPOS[b.tipo];
@@ -180,7 +183,7 @@ export const PainelBlocos = ({ tripId, agora, dia, visao, blocos, onAbrirAba }: 
         const chave = `${b.tipo}:${b.dia ?? ''}`;
         if (direto) return <div key={chave}>{corpo}</div>;
         return (
-          <BlocoRecolhivel key={chave} refBloco={b} linha={def.linha(trip, b, agoraV) ?? ''} abertoDeInicio={!pronta && i === primeiroQueAbre}>
+          <BlocoRecolhivel key={chave} refBloco={b} linha={def.linha(trip, b, agoraV) ?? ''} abertoDeInicio={!pronta && (abertura ? b.tipo === 'hoje' : i === primeiroQueAbre)}>
             {corpo}
           </BlocoRecolhivel>
         );

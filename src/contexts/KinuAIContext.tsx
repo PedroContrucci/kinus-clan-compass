@@ -4,6 +4,7 @@ import { KinuMessage, KinuTripContext, KinuInsight, EMERGENCY_KEYWORDS, Proposed
 import { curatedCoordOf, resolveHotelCoord } from "@/lib/routeCoords";
 import { trackEvent } from "@/lib/kinuEvents";
 import { trackPergunta } from "@/lib/usoEventos";
+import { tituloDeAbertura } from "@/lib/blocos";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { CURATED_CITIES } from "@/lib/curatedCities";
@@ -293,6 +294,8 @@ interface KinuAIContextType {
   /** C.6: escolha da sessão do chat (id ou NO_TRIP). */
   chosenTripId: string | null;
   chooseTrip: (id: string) => void;
+  /** M43c: escolhe a viagem e abre a conversa com o painel de abertura (montado por regra, sem modelo). */
+  abrirViagem: (id: string) => void;
   /** M36a: publica na conversa o painel de uma visão (hoje/voo), sem chamar o modelo. */
   publicarPainel: (visao: VisaoId) => void;
   /** M42a: um painel da conversa pede para abrir uma aba da viagem (a tela clássica). */
@@ -348,6 +351,18 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
     setMessages((prev) => [...prev, { id: `msg-${Date.now()}-choice`, role: 'assistant', content, timestamp: new Date() }]);
   }, []);
 
+  // M43c: entrar numa viagem pelo modo assistente. Em vez do "Beleza — sobre sua viagem…", a conversa
+  // abre com o estado dela: frase da máquina + blocos escolhidos pela fase. Nenhuma chamada ao modelo.
+  const abrirViagem = useCallback((id: string) => {
+    const trip = accountTripsOf(listTrips()).find((t) => t.id === id);
+    if (!trip) return;
+    const agora = new Date();
+    setChosenTripId(id);
+    setMessages((prev) => [...prev, {
+      id: `msg-${Date.now()}-abertura`, role: 'assistant', content: tituloDeAbertura(trip, agora), timestamp: agora,
+      painel: { visao: 'abertura', params: { tripId: id } },
+    }]);
+  }, []);
 
   // M36a: a viagem lida é a mesma que o chat já usa (a aberta na tela, senão a escolhida na conversa).
   const publicarPainel = useCallback((visao: VisaoId) => {
@@ -883,6 +898,7 @@ export function KinuAIProvider({ children }: { children: ReactNode }) {
         accountTrips,
         chosenTripId,
         chooseTrip,
+        abrirViagem,
         publicarPainel,
         abrirAba,
       }}
